@@ -26,7 +26,7 @@ const fbStat=t=>{$('fbStat').textContent=t};
 /* ---------- الجهاز بيشيل بيانات حساب واحد (fbUid = صاحبها): مفيش بيانات بتتنقل بين الحسابات من غير سؤال ---------- */
 /* الأصناف والفئات مش في الفحص عشان الجهاز الجديد ممكن يبدأ بأصناف جاهزة */
 const localHas=()=>['customers','invoices','quotes','expenses','suppliers','purchases','stock'].some(k=>S[k].length>0);
-const ACCT_LS=['pup','pdel','trash','fullAt','syncCur','syncAt','cntAt','cntBad','closes','clStart','qtNo','ordNew','codeHW','lastBackup','cbAt','cbDay','bkSnooze','cloudNag','stkMin','dcSeen','wcSeen','mcSeen','welcDone','startOff','shopAskAt','setH','fbUid','fbCfg','fbOn','lkOn','lkHash','lkSalt','lkBio','lkRecHash'];
+const ACCT_LS=['pup','pdel','trash','fullAt','syncCur','syncAt','cntAt','cntBad','closes','clStart','qtNo','ordNew','codeHW','lastBackup','cbAt','cbDay','bkSnooze','cloudNag','stkMin','dcSeen','wcSeen','mcSeen','welcDone','startOff','shopAskAt','setH','setBase2','setDirty2','fbUid','fbCfg','fbOn','lkOn','lkHash','lkSalt','lkBio','lkRecHash'];
 /* إعدادات المحل واللوجو وتصميم الفاتورة بتتحفظ مع الحساب (users/{uid}/settings/shop)، فكل حساب ليه محله */
 /* نوع النشاط: gen = بيع بالعدد لأي محل. لو فاضي = بالمقاس (الحسابات القديمة بتفضل زي ما هي) */
 const isGen=()=>lsv('biz','')==='gen',defT=()=>isGen()?'rd':'mq';
@@ -36,15 +36,62 @@ function bizSet(v){svk('biz',v==='gen'?'gen':'cut');if(v==='gen'&&!lsv('docw',''
 const SET_K=['bkWa','bkWaOn','dsOn','dsTg','wasteMax','closes','excats','drawer','tfHdr','tfDb','tfCu','tfSet','biz','shop','logo','logoOn','shopTxt','custw','docw','tpl_inv','tpl_pay','tpl_rem','tpl_rdy','invdesign','invtpls','invWm','invpal','fancyInv','qrOn','backFab','dupIgn','ms_inv','ms_pay','ms_rem','ms_rdy',...['inv','pay','rem','rdy'].flatMap(k=>[...'ndtxmpcse'].map(x=>'mo_'+k+'_'+x).concat(['mg_'+k,'mc_'+k])),'paper','gnote','invNotes','pfPre','pfPre2','remDays','remOld','remBal','remfirm','remlong','rempay','rt_soft','rt_firm','rt_long','rt_paid','rt_never','rt_old','rt_bal','rt_pay','exfix'],SET_S=new Set(SET_K);
 const setGet=()=>{const o={};SET_K.forEach(k=>{const v=lsv(k,null);if(v!==null)o[k]=v});return o},setKey=o=>hs(JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]])));
 function setApply(){try{tfPlaces()}catch(e){}try{applyBiz();loadLogo();if(!typing($('t-st'))){loadMsgUI();shopTxtLoad();$('paperSel').value=paperKey();$('logoOn').checked=pget('logoOn',true);$('fancyInv').checked=pget('fancyInv',true);if($('backFab'))$('backFab').checked=pget('backFab',false);$('qrOn').checked=pget('qrOn',true)}}catch(e){}}
+/* المزامنة لكل مفتاح، مش استبدال كل إعدادات الجهاز. السجل المحلي صغير (بصمات فقط)
+   وبيتسجل قبل الرفع؛ الحذف الصريح له علامة على السحابة عشان الناقص في نسخة قديمة مايمسحش إعداد. */
+const setOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const setView=o=>{const v={};if(o&&typeof o==='object')SET_K.forEach(k=>{if(typeof o[k]==='string')v[k]=o[k]});return v};
+const setFP=(o,k)=>setOwn(o,k)?o[k].length+':'+hs(o[k]):null;
+const setFinger=o=>Object.fromEntries(SET_K.map(k=>[k,setFP(o,k)]));
+const setJSON=(k,d)=>{try{const r=JSON.parse(lsv(k,'null'));return r==null?d:r}catch(_){return d}};
+const setBaseGet=()=>{const o=setJSON('setBase2',null);return o&&typeof o==='object'&&!Array.isArray(o)?o:null};
+const setDirtyGet=()=>{const a=setJSON('setDirty2',[]);return new Set(Array.isArray(a)?a.filter(k=>SET_S.has(k)):[])};
+function setDirtySave(d){localStorage.setItem('setDirty2',JSON.stringify([...d]))}
+function setLocal(k,v){try{const old=localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,String(v));if(SET_S.has(k)&&(v===null||old!==String(v))){const d=setDirtyGet();d.add(k);setDirtySave(d);setSoon()}}catch(e){lsWarn();logErr(e,'settings-local')}}
+/* merge 3-way: لو المفتاح اتغيّر محلياً يكسب، ولو ثابت نقبل السحابة. في الترقية
+   من v424 مفيش baseline لكل مفتاح؛ بنستخدم آخر hash إن أمكن، وإلا نحافظ على القيم المحلية الموجودة. */
+function setPlan(loc,rem,base,dirty,last){
+  const old=rem&&rem.v&&typeof rem.v==='object'&&!Array.isArray(rem.v)?rem.v:{},rv=setView(old);
+  const gone=new Set(Array.isArray(rem?.deleted)?rem.deleted.filter(k=>typeof k==='string'):[]);
+  const v={...old};let B=base;
+  if(!B&&last){if(setKey(loc)===last)B=setFinger(loc);else if(rem?.h===last||setKey(rv)===last)B=setFinger(rv)}
+  for(const k of SET_K){const l=setOwn(loc,k),r=setOwn(rv,k);
+    const legacy=rem&&rem.ver!==2;
+    const changed=dirty.has(k)||(legacy&&l&&loc[k]!==''&&(!r||loc[k]!==rv[k]))||(B&&setOwn(B,k)?setFP(loc,k)!==B[k]:(!B&&l&&loc[k]!==''));
+    if(changed){if(l){v[k]=loc[k];gone.delete(k)}else{delete v[k];gone.add(k)}}
+    else if(r){v[k]=rv[k];gone.delete(k)}
+    else if(gone.has(k)){delete v[k]}
+    else if(l){v[k]=loc[k]}else delete v[k];
+  }
+  return{v,deleted:[...gone].sort(),local:setView(v)};
+}
 let setBusy=null,setT=0,setAt=0;
-/* البيانات اللي على السحابة بتكسب لو الجهاز ما اتغيرش من آخر مزامنة. لو الجهاز اتغير، هو اللي بيترفع */
-function setSync(){if(!FBDB||instOff)return Promise.resolve();if(setBusy)return setBusy;clearTimeout(setT);
-  /* من غير تغيير على الجهاز، بنقرا السحابة أول فتحة وكل 6 ساعات بس */
-  if(setAt&&Date.now()-setAt<6*36e5&&setKey(setGet())===lsv('setH',''))return Promise.resolve();
-  setBusy=(async()=>{try{const ref=FBDB.collection('settings').doc('shop'),d=await tmo(ref.get(),12000),rem=d.exists?d.data():null,loc=setGet(),lk=setKey(loc),last=lsv('setH','');
-    if(rem&&rem.h&&rem.v&&rem.h!==last&&(lk===last||!last)){SET_K.forEach(k=>{try{if(k in rem.v)localStorage.setItem(k,rem.v[k]);else localStorage.removeItem(k)}catch(e){}});localStorage.setItem('setH',rem.h);setApply()}
-    else if(lk!==last){await tmo(ref.set({h:lk,at:Date.now(),v:loc}),15000);localStorage.setItem('setH',lk)}setAt=Date.now()}
-    catch(e){}finally{setBusy=null}})();return setBusy}
+const setPending=()=>!!setDirtyGet().size||setKey(setGet())!==lsv('setH','');
+function setSync(){if(!FBDB||instOff)return Promise.resolve(false);if(setBusy)return setBusy;clearTimeout(setT);
+  if(setAt&&Date.now()-setAt<6*36e5&&!setPending())return Promise.resolve(true);
+  const db0=FBDB,uid0=lsv('fbUid',''),loc=setGet(),base=setBaseGet(),dirty=setDirtyGet(),last=lsv('setH','');
+  setBusy=(async()=>{let ok=false;try{
+    const ref=db0.base.collection('settings').doc('shop');
+    /* transaction عشان جهازين ما يكتبوش فوق بعض لو عدّلوا مفاتيح مختلفة في نفس الوقت. */
+    const plan=await tmo(firebase.firestore().runTransaction(async tx=>{
+      const snap=await tx.get(ref),rem=snap.exists?snap.data():null,x=setPlan(loc,rem,base,dirty,last);
+      if(!rem||rem.ver!==2||setKey(x.v)!==setKey(rem.v||{})||JSON.stringify(x.deleted)!==JSON.stringify((Array.isArray(rem.deleted)?rem.deleted:[]).slice().sort())){
+        tx.set(ref,{...(rem||{}),h:setKey(x.v),at:Date.now(),v:x.v,deleted:x.deleted,ver:2,su:firebase.firestore.FieldValue.serverTimestamp()});
+      }
+      return x;
+    }),20000);
+    if(FBDB!==db0||instOff||lsv('fbUid','')!==uid0)return false;
+    /* أي كتابة تمت أثناء انتظار الشبكة تفضل على الجهاز وتتعملها دورة رفع تانية. */
+    const now=setGet(),pending=setDirtyGet();let refresh=false;
+    for(const k of SET_K){if(setFP(now,k)!==setFP(loc,k))continue;
+      if(setOwn(plan.local,k)){if(now[k]!==plan.local[k]){localStorage.setItem(k,plan.local[k]);refresh=true}}
+      else if(setOwn(now,k)){localStorage.removeItem(k);refresh=true}
+      pending.delete(k);
+    }
+    localStorage.setItem('setBase2',JSON.stringify(setFinger(plan.local)));
+    localStorage.setItem('setH',setKey(plan.local));setDirtySave(pending);setAt=Date.now();ok=true;
+    if(refresh)setApply();return true;
+  }catch(e){logErr(e,'settings-sync');return false}
+  finally{setBusy=null;if(FBDB===db0&&!instOff&&setPending()){clearTimeout(setT);setT=setTimeout(setSync,ok?2500:30000)}}})();return setBusy}
 const setSoon=()=>{clearTimeout(setT);setT=setTimeout(setSync,2500)};
 async function wipeLocal(){clearTimeout(setT);clearTimeout(pupT);pupT=0;BIG.forEach(k=>{S[k]=[];lset(k,[])});DV++;
   if(ddb){await flushIDB();await kvPut({alertNow:[]}).catch(()=>{})}
@@ -59,7 +106,7 @@ function acctAsk(prev,mail){if(acctP)return acctP;acctP=new Promise(res=>{const 
   $('acctM').textContent=prev?'البيانات اللي على الموبايل مش بتاعة '+who+'، فمش هتتضاف عليه. لو دخلت هتتشال من الموبايل، وهينزل ملف نسخة منها الأول.':'تحب تضيفها لحساب '+who+'؟ ولو دخلت من غيرها هتتشال من الموبايل، وهينزل ملف نسخة منها الأول.';
   $('acctAdd').classList.toggle('hide',!!prev);$('acctAdd').onclick=()=>end('add');$('acctSkip').onclick=()=>end('skip');$('acctNo').onclick=()=>end('no');o.classList.remove('hide')});return acctP}
 async function acctGate(auth,user){const prev=lsv('fbUid','');if(prev===user.uid)return true;
-  if(!localHas()){if(prev)try{[...SET_K,'setH'].forEach(k=>localStorage.removeItem(k))}catch(e){}return true}
+  if(!localHas()){if(prev)try{[...SET_K,'setH','setBase2','setDirty2'].forEach(k=>localStorage.removeItem(k))}catch(e){}return true}
   const c=await acctAsk(prev,user.email);if(c==='add')return true;
   if(c==='skip'){await keepCopy();await wipeLocal();try{localStorage.setItem('fbOn','1');localStorage.setItem('fbUid',user.uid)}catch(e){}location.reload();return false}
   try{await auth.signOut()}catch(e){}try{localStorage.removeItem('fbOn');localStorage.removeItem('fbCfg')}catch(e){}throw new Error('acct-cancel')}
@@ -101,7 +148,7 @@ $('fbAuth').onclick=()=>authOpen();
 /* الخروج: بيرفع آخر التعديلات، وبعدين بيشيل بيانات الحساب من الجهاز ويرجع لشاشة الدخول */
 $('fbOff').onclick=async e=>{const b=e.currentTarget;if(!fbCfg()){fbStat('مفيش حساب مربوط على الجهاز ده.');return}if(!ok2(b))return;
   b.disabled=true;fbStat('جاري رفع آخر التعديلات…');let safe=false;
-  try{if(FBDB){await tmo(setSync(),15000);await tmo(flushDel(FBDB),20000);await tmo(pushPending(FBDB),20000);safe=+lsv('fullAt','0')>0&&!pupGet().size&&!lget('pdel').length}}catch(err){}
+  try{if(FBDB){const syncedSettings=await tmo(setSync(),22000);await tmo(flushDel(FBDB),20000);await tmo(pushPending(FBDB),20000);safe=syncedSettings&&!setPending()&&+lsv('fullAt','0')>0&&!pupGet().size&&!lget('pdel').length}}catch(err){}
   b.disabled=false;if(safe){await acctLeave();return}
   const m='فيه تعديلات لسه ما اترفعتش على حسابك. وصّل النت وجرّب تاني، أو اخرج وهينزل ملف نسخة منها.';fbStat(m);toast(m,'اخرج برضه',async()=>{await keepCopy();await acctLeave()})};
 /* شاشة الدخول: أول ما البرنامج يفتح على جهاز فاضي، وبعد الخروج من الحساب */

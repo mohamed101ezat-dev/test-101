@@ -11,8 +11,14 @@ const payNm=n=>payEmo(n)+' '+n;
 const payImg=n=>{n=String(n||'');return /فودافون|محفظ|اتصالات|اورنج|أورنج/.test(n)?IMG_VODA:/انستا|إنستا|insta/i.test(n)?IMG_INSTA:/كاش|نقد/.test(n)?IMG_CASH:''};
 const payIco=n=>{const u=payImg(n);return u?'<img class="pmi" src="'+u+'" alt="" draggable="false">':'<span class="pmi">'+payEmo(n)+'</span>'};
 const puCm=v=>{v=nv(v);return v>0?(v>20?v:v*100):0};
-const puLn=l=>{const w=puCm(l.w),h=puCm(l.h),ar=w>0&&h>0?rd2(w*h/1e4):0,q=nv(l.q),p=nv(l.p);return{ar,sheet:rd2(ar*p),tot:rd2(ar*p*q),m2:rd2(ar*q)}};
+/* الأبعاد المخزنة بالسنتيمتر. الحساب بالدقة الكاملة والتقريب للعرض أو للمبلغ النهائي فقط. */
+const puMath=(w,h,q,p)=>{const ar=w>0&&h>0?w*h/1e4:0;return{ar,sheet:ar*p,tot:ar*p*q,m2:ar*q}};
+const puLn=l=>puMath(puCm(l.w),puCm(l.h),rd2(nv(l.q)),rd2(nv(l.p)));
+const puStoredLn=l=>puMath(+l.w||0,+l.h||0,+l.q||0,+l.p||0);
 const puLT=e=>rd2(e.ln.reduce((a,l)=>a+puLn(l).tot,0));
+const puStoredTotal=L=>rd2(L.reduce((a,l)=>a+puStoredLn(l).tot,0));
+/* الفواتير القديمة تفضل بمبلغها الدفتري الأصلي لحد ما المستخدم يراجعها ويحفظ تعديلها. */
+const puBookLn=(l,x)=>{const a=puStoredLn(l);return x&&x.calcV===2?a:{...a,tot:rd2(rd2(rd2(a.ar)*l.p)*l.q)}};
 const puSum=e=>{const t=puLT(e);return t>0?t:rd2(nv(e.amt||0))};
 const puNewLn=()=>({n:'',w:'',h:'',q:'',p:''});
 const puSup=id=>S.suppliers.find(s=>s.id===id)||null;
@@ -63,7 +69,7 @@ function puRowH(x,v,pay,run,d){const nm=pay?(x.how?payIco(x.how)+' '+esc('دفع
   const first=(puSelOn&&d?`<label class="pusel"><input type="checkbox" data-psel="${esc(x.id)}"${puSel.has(x.id)?' checked':''} aria-label="اختار الفاتورة"></label>`:'')+(d?`<button type="button" class="puex" data-puex="${esc(x.id)}" aria-label="تفاصيل الفاتورة">◂</button>`:'');
   const main=`<tr data-pue="${esc(x.id)}"><td class="num pud0">${first}${puDM(x.ts)}</td><td class="tn">${nm}${st?'<small class="stl">'+st+'</small>':''}${sub}</td><td class="num ${pay?'ok':'dn'}">${pay?'−':'+'}${f(Math.abs(v))}</td><td class="num"><b>${f(run)}</b></td></tr>`;
   if(!d)return main;
-  const det=`<tr class="puxr" data-px="${esc(x.id)}" hidden><td colspan="4">${x.ln?`<div class="puivl">${x.ln.map(l=>`<div><span>${esc(fq(l.q)+' لوح '+l.n+' '+fq(l.w)+'×'+fq(l.h))}</span><span class="num">${f(rd2(rd2(l.w*l.h/1e4)*l.p*l.q))}</span></div>`).join('')}</div>`:''}${d.al.length?`<div class="puival">${d.al.map(a=>{const p=a.p||{};return`<div><span>${p.type==='pay'&&p.how?payIco(p.how)+' ':''}${esc(puAlName(p))} <small class="mute">${p.ts?puDM(p.ts):''}</small>${a.cr?' <small class="punote">↪ من رصيدك عنده</small>':a.sp?' <small class="punote">↪ باقي دفعة '+(p.ts?puDM(p.ts):'')+'</small>':''}</span><span class="num ok">−${f(a.amt)}</span></div>`}).join('')}</div>`:'<div class="puival"><div><span class="mute">لسه ما اتدفعش منها حاجة</span></div></div>'}<div class="puivt"><span>${d.rem<=.005?'✅ اتدفعت كلها':'الباقي'}</span><b class="num ${d.rem<=.005?'ok':'dn'}">${d.rem<=.005?'':f(d.rem)}</b></div></td></tr>`;
+  const det=`<tr class="puxr" data-px="${esc(x.id)}" hidden><td colspan="4">${x.ln?`<div class="puivl">${x.ln.map(l=>`<div><span>${esc(fq(l.q)+' لوح '+l.n+' '+fq(l.w)+'×'+fq(l.h))}</span><span class="num">${f(puBookLn(l,x).tot)}</span></div>`).join('')}</div>`:''}${d.al.length?`<div class="puival">${d.al.map(a=>{const p=a.p||{};return`<div><span>${p.type==='pay'&&p.how?payIco(p.how)+' ':''}${esc(puAlName(p))} <small class="mute">${p.ts?puDM(p.ts):''}</small>${a.cr?' <small class="punote">↪ من رصيدك عنده</small>':a.sp?' <small class="punote">↪ باقي دفعة '+(p.ts?puDM(p.ts):'')+'</small>':''}</span><span class="num ok">−${f(a.amt)}</span></div>`}).join('')}</div>`:'<div class="puival"><div><span class="mute">لسه ما اتدفعش منها حاجة</span></div></div>'}<div class="puivt"><span>${d.rem<=.005?'✅ اتدفعت كلها':'الباقي'}</span><b class="num ${d.rem<=.005?'ok':'dn'}">${d.rem<=.005?'':f(d.rem)}</b></div></td></tr>`;
   return main+det}
 function puSupH(s){const AL=puAlloc(s.id),DM=new Map(AL.D.map(d=>[d.x.id,d]));const b=puBal(s.id),d=puDays(s.id),l=puOf(s.id),tel=typeof spTel==='function'?spTel(s.phone):'',wa=s.phone?waNum(s.phone):'';let run=0;
   const rows=l.map(x=>{const v=+x.amt||0,pay=x.type==='pay';run=rd2(run+(pay?-v:v));return{x,v,pay,run}}).reverse();
@@ -92,7 +98,7 @@ function puAlloc(sid){const l=puOf(sid),D=[],open=[];let pool=0,poolSrc=null;
 const puAlName=p=>!p?'دفعة':p.type==='pay'?'دفعة':'↩️ مرتجع';
 /* ---- فاتورة شراء / مرتجع ---- */
 function puNewInv(sid,ret){puE={id:null,sid:sid||'',date:puDate(Date.now()),ref:'',ret:!!ret,ln:[puNewLn()],amt:'',paper:'',paid:'',how:puDefHow(),note:'',ts:0};puGo('inv')}
-function puEditInv(x){const pp=S.purchases.find(y=>y.pf===x.id&&y.type==='pay');puE={id:x.id,sid:x.sid,date:puDate(x.ts),ref:x.ref||'',ret:!!x.ret,amt:(x.ln&&x.ln.length)?'':String(Math.abs(+x.amt||0)),ln:(x.ln||[]).map(l=>({n:l.n,w:String(l.w),h:String(l.h),q:String(l.q),p:String(l.p)})),paper:x.paper!=null?String(x.paper):'',paid:pp?String(pp.amt):'',how:pp&&pp.how||puDefHow(),to:pp&&pp.to||'',note:x.note||'',ts:x.ts};if(!puE.ln.length)puE.ln.push(puNewLn());puGo('inv')}
+function puEditInv(x){const pp=S.purchases.find(y=>y.pf===x.id&&y.type==='pay');puE={id:x.id,sid:x.sid,date:puDate(x.ts),ref:x.ref||'',ret:!!x.ret,oldAmt:Math.abs(+x.amt||0),amt:(x.ln&&x.ln.length)?'':String(Math.abs(+x.amt||0)),ln:(x.ln||[]).map(l=>({n:l.n,w:String(l.w),h:String(l.h),q:String(l.q),p:String(l.p)})),paper:x.paper!=null?String(x.paper):'',paid:pp?String(pp.amt):'',how:pp&&pp.how||puDefHow(),to:pp&&pp.to||'',note:x.note||'',ts:x.ts};if(!puE.ln.length)puE.ln.push(puNewLn());puGo('inv')}
 function puInvH(){const e=puE,names=S.items.filter(i=>i.type==='mq').map(i=>i.name),tot=puSum(e),m2=rd2(e.ln.reduce((a,l)=>a+puLn(l).m2,0));
   return`<div class="card puinv"><div class="puh"><button type="button" class="lnk" data-pu="back" aria-label="رجوع">→</button><b>${e.ret?'↩️ مرتجع للمورد':'📥 فاتورة شراء'}${e.id?' <small class="mute">(تعديل)</small>':''}</b></div>
   <div class="purw"><select id="puS" aria-label="المورد">${puSupOpts(e.sid)}</select><input type="date" id="puD" value="${esc(e.date)}" aria-label="التاريخ"><input id="puR" value="${esc(e.ref)}" placeholder="رقم فاتورته" autocomplete="off" aria-label="رقم فاتورة المورد"></div>
@@ -107,16 +113,16 @@ function puInvH(){const e=puE,names=S.items.filter(i=>i.type==='mq').map(i=>i.na
   <input id="puNote" value="${esc(e.note)}" placeholder="ملاحظة (اختياري)" autocomplete="off" aria-label="ملاحظة">
   <div class="purw"><button type="button" class="main" data-pu="saveinv">✅ حفظ</button>${e.id?'<button type="button" class="alt" data-pu="sendone">📤 ابعتها</button><button type="button" class="alt b-red" data-pu="delinv">🗑️ حذف</button>':''}</div><div class="info" id="puMsg" aria-live="polite"></div></div>`}
 const puLnH=(l,i)=>{const x=puLn(l);return`<div class="puln" data-i="${i}"><input class="pN" list="puNames" value="${esc(l.n)}" placeholder="4م مراية" autocomplete="off" aria-label="النوع"><input class="pW" inputmode="decimal" value="${esc(l.w)}" placeholder="321" autocomplete="off" aria-label="الطول"><input class="pH" inputmode="decimal" value="${esc(l.h)}" placeholder="225" autocomplete="off" aria-label="العرض"><input class="pQ" inputmode="decimal" value="${esc(l.q)}" placeholder="0" autocomplete="off" aria-label="عدد الألواح"><input class="pP" inputmode="decimal" value="${esc(l.p)}" placeholder="0" autocomplete="off" aria-label="سعر المتر"><b class="num pV">${x.tot?f(x.tot):''}</b><button type="button" class="xd" data-pux="${i}" aria-label="شيل السطر">×</button><small class="mute pS">${x.ar?'اللوح '+fq(x.ar)+' م²'+(x.sheet?' · '+f(x.sheet)+' ج':''):''}</small></div>`};
-function puChkH(){const e=puE,pp=nv(e.paper),t=puSum(e);if(!(pp>0)||!(t>0))return'';const d=rd2(pp-t);return Math.abs(d)<1?'<div class="puok">✅ مطابقة لورقة المورد</div>':`<div class="pubad">⚠️ فرق ${f(Math.abs(d))} ج — ${d>0?'الورقة أكتر':'الورقة أقل'}</div>`}
+function puChkH(){const e=puE,pp=nv(e.paper),t=puSum(e),chg=e.id&&e.oldAmt!=null&&Math.abs(rd2(t-e.oldAmt))>=.01?`<div class="pubad">⚠️ المبلغ المحفوظ ${f(e.oldAmt)}، بعد الحساب الجديد ${f(t)} (فرق ${f(rd2(t-e.oldAmt))}). لن يتغير حساب المورد إلا عند حفظ التعديل.</div>`:'';if(!(pp>0)||!(t>0))return chg;const d=rd2(pp-t);return chg+(Math.abs(d)<.01?'<div class="puok">✅ مطابقة لورقة المورد</div>':`<div class="pubad">⚠️ فرق ${f(Math.abs(d))} ج — ${d>0?'الورقة أكتر':'الورقة أقل'}</div>`)}
 function puLiveTot(){const e=puE,t=$('puT');{const a=$('puAmt');if(a){const lt=puLT(e)>0;a.disabled=lt;if(lt)a.value=''}}if(t)t.textContent=f(puSum(e));const m=$('puM2');if(m){const v=rd2(e.ln.reduce((a,l)=>a+puLn(l).m2,0));m.textContent=v?fq(v)+' م²':''}const c=$('puChk');if(c)c.innerHTML=puChkH()}
 function puSaveInv(){const e=puE,m=$('puMsg'),s=puSup(e.sid);if(!s){m.textContent='اختار المورد';return}
   const L=e.ln.map(l=>({n:String(l.n||'').trim(),w:puCm(l.w),h:puCm(l.h),q:rd2(nv(l.q)),p:rd2(nv(l.p))})).filter(l=>l.n||l.q);
   const amtOnly=!L.length,amtV=rd2(nv(e.amt));if(amtOnly&&!(amtV>0)){m.textContent='اكتب المبلغ أو سطر واحد على الأقل';return}
   const bad=amtOnly?null:L.find(l=>!l.n||!(l.q>0)||!(l.w>0&&l.h>0));if(bad){m.textContent=!bad.n?'اكتب النوع في كل سطر':!(bad.q>0)?'اكتب عدد الألواح لـ«'+bad.n+'»':'اكتب الطول والعرض لـ«'+bad.n+'»';return}
   L.forEach(l=>{let it=S.items.find(i=>i.type==='mq'&&nkey(i.name)===nkey(l.n));if(!it){it={id:uid(),type:'mq',name:l.n,p:0,w:0,h:0};S.items.push(it);put('items',it)}l.iid=it.id;l.n=it.name});
-  const tot=amtOnly?amtV:rd2(L.reduce((a,l)=>a+rd2(rd2(l.w*l.h/1e4)*l.p)*l.q,0)),ts=puTs(e.date,e.ts),paper=nv(e.paper);
+  const tot=amtOnly?amtV:puStoredTotal(L),ts=puTs(e.date,e.ts),paper=nv(e.paper);
   let x=e.id&&S.purchases.find(y=>y.id===e.id);if(!x){x={id:uid()};S.purchases.push(x)}
-  Object.assign(x,{sid:s.id,ts,type:'buy',amt:e.ret?-tot:tot,note:e.note.trim()});if(amtOnly)delete x.ln;else x.ln=L;if(e.ref.trim())x.ref=e.ref.trim();else delete x.ref;if(e.ret)x.ret=1;else delete x.ret;if(paper>0)x.paper=paper;else delete x.paper;put('purchases',x);
+  Object.assign(x,{sid:s.id,ts,type:'buy',amt:e.ret?-tot:tot,note:e.note.trim()});if(amtOnly){delete x.ln;delete x.calcV}else{x.ln=L;x.calcV=2}if(e.ref.trim())x.ref=e.ref.trim();else delete x.ref;if(e.ret)x.ret=1;else delete x.ret;if(paper>0)x.paper=paper;else delete x.paper;put('purchases',x);
   const pd=e.ret?0:rd2(nv(e.paid));let pp=S.purchases.find(y=>y.pf===x.id&&y.type==='pay');
   if(pd>0){if(!pp){pp={id:uid(),pf:x.id};S.purchases.push(pp)}Object.assign(pp,{sid:s.id,ts:ts+1,type:'pay',amt:pd,how:e.how||puDefHow(),note:'مع فاتورة الشراء'});{const tv=!puCash(e.how)&&e.to?String(e.to).trim():'';if(tv)pp.to=tv;else delete pp.to}put('purchases',pp)}else if(pp)del('purchases',pp.id);
   const was=e.id;puSid=s.id;puE=null;{const tp=puStack[puStack.length-1];if(tp&&tp[0]==='sup')puStack.pop()}puV='sup';puDraw();window.scrollTo(0,0);try{syncNav()}catch(e){}toast((was?'✅ اتعدّلت ':'✅ اتسجّلت ')+(x.ret?'المرتجع':'الفاتورة')+' · '+f(tot)+(pd>0?' · دفعت '+f(pd):'')+' · عليك '+f(puBal(s.id)))}
@@ -138,7 +144,7 @@ function puSavePay(){const p=puP,m=$('puMsg'),s=puSup(p.sid),a=rd2(nv(p.amt));if
 
 /* ---- 📤 كشف حساب للمورد: الحساب القديم + الحركات + الرصيد، كرسالة واتساب على رقمه أو كصورة (v414) ---- */
 var puSM='last';
-const puLnTx=l=>fq(l.q)+' لوح '+l.n+' '+fq(l.w)+'×'+fq(l.h)+' × '+f(l.p)+' = '+f(rd2(rd2(l.w*l.h/1e4)*l.p*l.q));
+const puLnTx=(l,x)=>fq(l.q)+' لوح '+l.n+' '+fq(l.w)+'×'+fq(l.h)+' × '+f(l.p)+' = '+f(puBookLn(l,x).tot);
 const puMvName=x=>x.type==='pay'?(x.how?payEmo(x.how)+' دفعة '+x.how+(x.to?' على '+x.to:''):'💵 دفعة'):x.ob?'رصيد من قبل':x.owe?'➕ مبلغ عليّا':x.ret?'↩️ مرتجع':'🧾 فاتورة'+(x.ref?' #'+x.ref:'');
 const puDMY=t=>{const d=new Date(t);return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()};
 /* بيرجّع: الرصيد قبل، الحركات، الرصيد بعد. one=حركة واحدة بس */
@@ -150,7 +156,7 @@ function puStmt(sid,mode,from,one){const l=puOf(sid);let a=0,i0=0,i1=l.length;
   const mv=l.slice(i0,i1);let b=a;mv.forEach(x=>b=rd2(b+(x.type==='pay'?-1:1)*(+x.amt||0)));return{prev:a,mv,bal:b}}
 function puStmtTx(s,st){const shop=lsv('shop','');let t='*كشف حساب'+(shop?' · '+shop:'')+'*\n👤 '+s.name+'\n📅 '+puDMY(Date.now())+'\n';
   if(st.prev||st.mv.length>1)t+='\nرصيد سابق: *'+f(st.prev)+'*\n';
-  st.mv.forEach(x=>{const v=+x.amt||0;t+='\n'+puMvName(x)+' · '+puDMY(x.ts)+'\n'+(x.type==='pay'?'− ':'+ ')+f(Math.abs(v));if(x.ln)t+='\n'+x.ln.map(l=>'   ▫️ '+puLnTx(l)).join('\n');if(x.note&&!x.ln)t+='\n   ('+x.note+')';t+='\n'});
+  st.mv.forEach(x=>{const v=+x.amt||0;t+='\n'+puMvName(x)+' · '+puDMY(x.ts)+'\n'+(x.type==='pay'?'− ':'+ ')+f(Math.abs(v));if(x.ln)t+='\n'+x.ln.map(l=>'   ▫️ '+puLnTx(l,x)).join('\n');if(x.note&&!x.ln)t+='\n   ('+x.note+')';t+='\n'});
   return t+'\n━━━━━━━━\n*'+(st.bal<0?'ليّا عندك: ':'الرصيد اللي عليّا: ')+f(Math.abs(st.bal))+'*'}
 function puStmtSpec(s,st){const rows=st.mv.map(x=>[(x.type==='pay'&&payImg(x.how)?'دفعة '+x.how+(x.to?' على '+x.to:''):puMvName(x))+' · '+puDMY(x.ts),(x.type==='pay'?'− ':'+ ')+f(Math.abs(+x.amt||0)),x.ln?x.ln.map(l=>fq(l.q)+' لوح '+l.n+' '+fq(l.w)+'×'+fq(l.h)).join('، '):(x.note||''),x.type==='pay'?'#15803d':'',x.type==='pay'?payImg(x.how):'']);
   return{title:'📋 كشف حساب',sub:s.name+' · '+puDMY(Date.now()),kpi:[['رصيد سابق',f(st.prev)],[st.bal<0?'ليّا عنده':'الرصيد اللي عليّا',f(Math.abs(st.bal)),'',st.bal>0?'#b42318':'#15803d']],sec:[{h:'الحركات',rows}],cap:'كشف حساب · '+s.name}}
@@ -175,7 +181,7 @@ function puInvImg(s,d,bal){const W=1080,P=40,F=(z,w)=>(w||400)+' '+z+'px system-
   if(shop){c.textAlign='left';c.font=F(32,700);c.fillStyle='#fff';c.fillText(shop,P,66)}
   let y=180;
   if(L.length){c.fillStyle='#eef3f0';c.fillRect(P,y,W-P*2,56);c.fillStyle='#374151';c.font=F(27,700);cols.forEach(o=>{c.textAlign=o.a;c.fillText(o.k,o.x,y+37)});y+=56;
-    L.forEach((l,i)=>{const ar=rd2(l.w*l.h/1e4),m2=rd2(ar*l.q),v=rd2(ar*l.p*l.q);c.fillStyle=i%2?'#fafbfa':'#fff';c.fillRect(P,y,W-P*2,RH);c.fillStyle='#e5e7eb';c.fillRect(P,y+RH-1,W-P*2,1);c.fillStyle='#111827';c.font=F(30,600);
+    L.forEach((l,i)=>{const {m2,tot:v}=puBookLn(l,x0);c.fillStyle=i%2?'#fafbfa':'#fff';c.fillRect(P,y,W-P*2,RH);c.fillStyle='#e5e7eb';c.fillRect(P,y+RH-1,W-P*2,1);c.fillStyle='#111827';c.font=F(30,600);
       const vals=[l.n,fq(l.w)+'×'+fq(l.h),fq(l.q),fq(m2),f(l.p),f(v)];cols.forEach((o,k)=>{c.textAlign=o.a;c.font=F(k===0?30:29,k===0||k===5?700:400);let t=String(vals[k]);if(k===0)while(c.measureText(t).width>W-P-12-640&&t.length>3)t=t.slice(0,-2);c.fillText(t,o.x,y+40)});y+=RH})}
   else{c.fillStyle='#111827';c.font=F(32,600);c.textAlign='right';c.fillText(puInvNm(x0),W-P-12,y+40);y+=RH}
   c.fillStyle='#1f5f3f';c.fillRect(P,y+6,W-P*2,3);y+=20;c.fillStyle='#111827';c.textAlign='right';c.font=F(36,700);c.fillText('الإجمالي',W-P-12,y+38);c.textAlign='left';c.fillText(f(d.tot),P+12,y+38);y+=70;
@@ -198,7 +204,7 @@ async function puSelImgs(s){const L=puSelList(s);if(!L.length){toast('اختار
   try{if(navigator.canShare&&navigator.canShare({files})){await navigator.share({files,title:'فواتير '+s.name});return}}catch(e){if(e&&e.name==='AbortError')return}
   for(const fl of files)await dl(fl,fl.name)}
 function puSelTx(s){const L=puSelList(s),shop=lsv('shop','');let t='*'+(shop||'فواتير')+'*\n👤 '+s.name+'\n';
-  L.forEach(d=>{const x=d.x;t+='\n━━━━━━━━\n🧾 *'+puInvNm(x)+(x.ref?' #'+x.ref:'')+'* · '+puDMY(x.ts)+'\n';if(x.ln&&puOpt.it)t+=x.ln.map(l=>'▫️ '+puLnTx(l)).join('\n')+'\n';t+='الإجمالي: *'+f(d.tot)+'*\n';
+  L.forEach(d=>{const x=d.x;t+='\n━━━━━━━━\n🧾 *'+puInvNm(x)+(x.ref?' #'+x.ref:'')+'* · '+puDMY(x.ts)+'\n';if(x.ln&&puOpt.it)t+=x.ln.map(l=>'▫️ '+puLnTx(l,x)).join('\n')+'\n';t+='الإجمالي: *'+f(d.tot)+'*\n';
     if(puOpt.py)d.al.forEach(a=>{const p=a.p||{};t+='− '+f(a.amt)+' '+(p.type==='pay'?'دفعة '+(p.how||''):'مرتجع')+(p.ts?' '+puDMY(p.ts):'')+(a.cr?' (من رصيدي عندك)':a.sp?' (باقي دفعة)':'')+(puOpt.nt&&p.note&&p.note!=='مع فاتورة الشراء'?' — '+p.note:'')+'\n'});
     if(puOpt.py)t+=d.rem>.005?'الباقي: *'+f(d.rem)+'*\n':'✅ اتدفعت كلها\n';if(x.note&&puOpt.nt)t+='📝 '+x.note+'\n'});
   const b=puBal(s.id);return t+'\n━━━━━━━━\n*'+(b<0?'ليّا عندك: ':'إجمالي اللي عليّا: ')+f(Math.abs(b))+'*'}
@@ -221,7 +227,7 @@ var puRM=Date.now(),puRY=false;
 function puRepRange(){const d=new Date(puRM);return puRY?[new Date(d.getFullYear(),0,1).getTime(),new Date(d.getFullYear()+1,0,1).getTime()]:[new Date(d.getFullYear(),d.getMonth(),1).getTime(),new Date(d.getFullYear(),d.getMonth()+1,1).getTime()]}
 function puRepData(a,b){const inv=S.purchases.filter(x=>x.type==='buy'&&!x.ob&&x.ts>=a&&x.ts<b&&puSup(x.sid)).sort((x,y)=>x.ts-y.ts),it=new Map(),su=new Map();let tot=0,m2=0,plain=0,ql=0;
   inv.forEach(x=>{const v=+x.amt||0,sg=x.ret?-1:1;tot=rd2(tot+v);const sp=su.get(x.sid)||{v:0,n:0};sp.v=rd2(sp.v+v);sp.n++;su.set(x.sid,sp);
-    if(x.ln&&x.ln.length)x.ln.forEach(l=>{const ar=s2A(l.w,l.h),mm=rd2(ar*l.q)*sg,vv=rd2(ar*l.p*l.q)*sg,k=nkey(l.n),o=it.get(k)||{n:l.n,q:0,m2:0,v:0};o.q=rd2(o.q+l.q*sg);o.m2=rd2(o.m2+mm);o.v=rd2(o.v+vv);it.set(k,o);m2=rd2(m2+mm);ql=rd2(ql+l.q*sg)});else plain=rd2(plain+v)});
+    if(x.ln&&x.ln.length)x.ln.forEach(l=>{const a=puBookLn(l,x),mm=a.m2*sg,vv=a.tot*sg,k=nkey(l.n),o=it.get(k)||{n:l.n,q:0,m2:0,v:0};o.q=rd2(o.q+l.q*sg);o.m2+=mm;o.v+=vv;it.set(k,o);m2+=mm;ql=rd2(ql+l.q*sg)});else plain=rd2(plain+v)});
   const pay=rd2(S.purchases.filter(x=>x.type==='pay'&&x.ts>=a&&x.ts<b&&puSup(x.sid)).reduce((s,x)=>s+(+x.amt||0),0));
   return{inv,tot,m2,ql,plain,pay,items:[...it.values()].sort((x,y)=>y.v-x.v),supp:[...su].map(([id,o])=>({s:puSup(id),...o})).sort((x,y)=>y.v-x.v)}}
 const puRepLbl=()=>puRY?String(new Date(puRM).getFullYear()):tgMon(puRM);

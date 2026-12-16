@@ -1,6 +1,6 @@
 /* ========== الإعدادات ========== */
 const pget=(k,d)=>{try{const v=localStorage.getItem(k);return v===null?d:v==='1'}catch(e){return d}};
-const pset=(k,v)=>{try{localStorage.setItem(k,v?'1':'0')}catch(e){}};
+const pset=(k,v)=>setLocal(k,v?'1':'0');
 const getGN=()=>{try{return localStorage.getItem('gnote')||''}catch(e){return''}};
 const PALS=['sage','dusk','latte','lav','mono','teal','ocean','violet','rose','sand','forest','graphite','custom'];
 const CVARS=['--bg','--line','--acc','--acc2','--h1','--h2','--accB','--accLight','--tot','--g1','--g2','--g3'];
@@ -71,7 +71,7 @@ function applyFeatures(){cbStatus();{const x=pget('xlOn',true);['iExp','xlBox'].
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoBan()});
 
 /* رسائل الواتساب */
-const svk=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}if(SET_S.has(k))setSoon()};
+const svk=(k,v)=>setLocal(k,v);
 function remPayAutoShow(){const e=$('remPayAuto');if(!e)return;const man=lsv('rempay','').trim();e.innerHTML=man?'⚠ مكتوبة بإيدك، فالأرقام التلقائية مش شغّالة. <button type="button" class="lnk" id="remPayClr" style="font-size:12px">امسحها وارجع للتلقائي</button>':'التلقائي دلوقتي: '+esc(pfAll().filter(x=>x.on!==false&&pmW(x,'msg')&&pmPick(x)).map(x=>x.n+' '+accShow(pmPick(x),x)).join(' · ')||'مفيش أرقام في طرق الدفع')}
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#remPayClr')){$('remPay').value='';svk('rempay','');remPayAutoShow();try{msgPrev()}catch(_){}}});
 function loadMsgUI(){setTimeout(remPayAutoShow,0);$('shopN').value=shopN();$('custW').value=custW();$('docW').value=docW();$('tplInv').value=tplOf('inv');$('tplPay').value=tplOf('pay');$('tplRem').value=tplOf('rem');$('remFirm').value=lsv('remfirm','30');$('remLong').value=lsv('remlong','90');$('remPay').value=lsv('rempay','');RTF.forEach(([id,k])=>{$(id).value=lsv('rt_'+k,'');$(id).placeholder=rtDef(k)});$('tplRdy').value=tplOf('rdy');msUI()}
@@ -85,9 +85,9 @@ function loadLogo(){const u=logoSrc();const hl=$('hdrLogo');if(u){hl.src=u;hl.cl
 $('logoFile').onchange=e=>{const fl=e.target.files[0];e.target.value='';if(!fl)return;const rd=new FileReader();
   rd.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,420/im.naturalWidth,200/im.naturalHeight),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));
       const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
-      try{localStorage.setItem('logo',c.toDataURL('image/png'));$('logoMsg').textContent='تم حفظ اللوجو ✓'}catch(err){$('logoMsg').textContent='الصورة كبيرة، جرّب صورة أصغر'}loadLogo();setSoon();startUI()};
+      try{const v=c.toDataURL('image/png');setLocal('logo',v);$('logoMsg').textContent=lsv('logo','')===v?'تم حفظ اللوجو ✓':'الصورة كبيرة، جرّب صورة أصغر'}catch(err){$('logoMsg').textContent='الصورة كبيرة، جرّب صورة أصغر'}loadLogo();startUI()};
     im.onerror=()=>{$('logoMsg').textContent='الملف مش صورة صالحة'};im.src=rd.result};rd.readAsDataURL(fl)};
-$('logoDel').onclick=e=>{if(!ok2(e.target))return;try{localStorage.removeItem('logo')}catch(e){}$('logoMsg').textContent='تم حذف اللوجو';loadLogo();setSoon()};
+$('logoDel').onclick=e=>{if(!ok2(e.target))return;setLocal('logo',null);$('logoMsg').textContent='تم حذف اللوجو';loadLogo()};
 
 /* ===== البرنامج مفتوح في مكانين على نفس الجهاز: الأحدث يشتغل، والأقدم يحفظ اللي عنده ويقف ===== */
 const INST=uid(),INST_AT=Date.now();let instBC=null;
@@ -166,7 +166,7 @@ $('stRes').onclick=e=>{const b=e.target.closest('[data-rs]');if(!b)return;const 
   if(r.e)setTimeout(()=>{let d=r.e.closest('details');while(d){d.open=true;d=d.parentElement&&d.parentElement.closest('details')}const t=r.e.getClientRects().length?r.e:(r.e.closest('.card')||r.e);t.scrollIntoView({block:'center'});t.classList.add('stflash');setTimeout(()=>t.classList.remove('stflash'),2200)},80)};
 /* بيانات المحل: السطور الثابتة */
 function shopTxtLoad(){const d=invd();$('stTop').value=d.topText||'';$('stHead').value=d.headText||'';$('stFoot').value=d.footText||''}
-['stTop','stHead','stFoot'].forEach(id=>$(id).oninput=()=>{try{localStorage.setItem('shopTxt',JSON.stringify({top:$('stTop').value,head:$('stHead').value,foot:$('stFoot').value}))}catch(e){}setSoon()});
+['stTop','stHead','stFoot'].forEach(id=>$(id).oninput=()=>{svk('shopTxt',JSON.stringify({top:$('stTop').value,head:$('stHead').value,foot:$('stFoot').value}))});
 /* ملاحظات الفاتورة: أكتر من ملاحظة وكل واحدة بلونها (بتتحفظ مع كل فاتورة جديدة) */
 function getNotes(){let l=null;try{l=JSON.parse(localStorage.getItem('invNotes')||'null')}catch(e){}
   if(!Array.isArray(l)){l=[];const g=lsv('gnote','').trim();if(g)l.push({t:g,c:'',b:0});let st=null;try{st=JSON.parse(localStorage.getItem('invdesign')||'null')}catch(e){}
@@ -252,7 +252,7 @@ $('saveImgOn').checked=pget('saveImgOn',false);$('saveImgOn').onchange=()=>{pset
 $('fzSeg').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;$('fzSel').value=b.dataset.z;$('fzSel').onchange();fzMark()};fzMark();
 $('stClOpen').onclick=()=>{drawCl();$('clOv').classList.remove('hide')};
 
-$('tplReset').onclick=e=>{if(!ok2(e.target))return;try{['tpl_inv','tpl_pay','tpl_rem','tpl_rdy'].forEach(k=>localStorage.removeItem(k))}catch(e){}['inv','pay','rem','rdy'].forEach(k=>svk('ms_'+k,'f'));['inv','pay','rem','rdy'].forEach(k=>{[...'ndtxmpcse'].forEach(x=>{try{localStorage.removeItem('mo_'+k+'_'+x)}catch(_){}});['mg_','mc_'].forEach(p=>svk(p+k,''))});loadMsgUI();msgPrev()};
+$('tplReset').onclick=e=>{if(!ok2(e.target))return;['tpl_inv','tpl_pay','tpl_rem','tpl_rdy'].forEach(k=>setLocal(k,null));['inv','pay','rem','rdy'].forEach(k=>svk('ms_'+k,'f'));['inv','pay','rem','rdy'].forEach(k=>{[...'ndtxmpcse'].forEach(x=>setLocal('mo_'+k+'_'+x,null));['mg_','mc_'].forEach(p=>svk(p+k,''))});loadMsgUI();msgPrev()};
 /* v312: تابات الرسائل + الأسلوب + اللي يظهر */
 const MOP={inv:[['n','التحية واسم العميل'],['d','رقم الفاتورة والتاريخ'],['x','الخصم وسببه'],['t','الإجمالي والمدفوع والباقي'],['m','طريقة الدفع'],['p','طرق الدفع (إنستا باي / فودافون)'],['c','جملة الختام والشكر'],['s','اسم المحل'],['e','الإيموجي 😊']],
  pay:[['n','التحية واسم العميل'],['m','طريقة الدفع'],['t','الحساب بعد الدفعة'],['p','طرق الدفع (لو لسه عليه فلوس)'],['c','جملة الختام والشكر'],['s','اسم المحل'],['e','الإيموجي 😊']],
@@ -265,7 +265,7 @@ function msUI(){document.querySelectorAll('.mpane').forEach(p=>{const k=p.datase
   [[g,'mg_','n'],[cl,'mc_','c']].forEach(([i,pre,fl])=>{if(!i)return;const v=lsv(pre+k,'');if(i.value!==v)i.value=v;const d=L.find(x=>x[0]===fl);i.placeholder=d?d[1]:''})})}
 let mTab='inv';
 $('mTabs').onclick=e=>{const b=e.target.closest('[data-mt]');if(!b)return;mTab=b.dataset.mt;$('mTabs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.mpane').forEach(p=>p.classList.toggle('hide',p.dataset.mp!==mTab))};
-const msBack=k=>{try{localStorage.removeItem('tpl_'+k)}catch(_){}};
+const msBack=k=>setLocal('tpl_'+k,null);
 document.querySelectorAll('.mst').forEach(d=>d.addEventListener('click',e=>{const b=e.target.closest('[data-ms]');if(!b)return;const k=d.dataset.for;msBack(k);svk('ms_'+k,b.dataset.ms);loadMsgUI();msgPrev()}));
 document.querySelectorAll('.mopts').forEach(d=>d.addEventListener('change',e=>{const i=e.target.closest('[data-mo]');if(!i)return;const k=d.dataset.for;msBack(k);svk('mo_'+k+'_'+i.dataset.mo,i.checked?'1':'0');loadMsgUI();msgPrev()}));
 document.querySelectorAll('[data-mg],[data-mc]').forEach(i=>i.addEventListener('input',()=>{const mg=i.dataset.mg,k=mg||i.dataset.mc;msBack(k);svk((mg?'mg_':'mc_')+k,i.value.trim());$('tpl'+{inv:'Inv',pay:'Pay',rem:'Rem',rdy:'Rdy'}[k]).value=tplOf(k);msgPrev()}));
