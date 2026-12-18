@@ -5,13 +5,14 @@ const path=require('node:path');
 const read=n=>fs.readFileSync(path.join(__dirname,'../js',n),'utf8');
 const slice=(s,a,b)=>{assert(s.includes(a)&&s.includes(b));return s.slice(s.indexOf(a),s.indexOf(b,s.indexOf(a)))};
 const rd2=x=>Math.round(x*100)/100,nv=x=>parseFloat(x)||0,fq=String,nkey=x=>String(x||'').trim().toLowerCase();
-const pu=new Function('nv','rd2',slice(read('25-purchases.js'),'const puCm=','const puNewLn=')+'return {puLT,puLn,puStoredTotal,puBookLn}')(nv,rd2);
+const pu=new Function('nv','rd2',slice(read('25-purchases.js'),'const puCm=','const puNewLn=')+'return {puLT,puLn,puStoredTotal,puBookLn,puCm}')(nv,rd2);
 const rows=[{w:321,h:225,q:29,p:270},{w:190,h:220,q:116,p:125},{w:321,h:225,q:7,p:550}];
 assert.equal(pu.puLT({ln:rows}),144968.8);
 assert.equal(pu.puStoredTotal(rows),144968.8);
 assert.equal(rd2(rows.reduce((a,l)=>a+pu.puLn(l).m2,0)),744.89);
 assert.equal(rd2(rows.reduce((a,l)=>a+pu.puBookLn(l,{}).tot,0)),144939.6);
-assert.equal(pu.puLT({ln:[{w:3.21,h:2.25,q:29,p:270}]}),56552.18);
+assert.equal(pu.puCm(3.21),3.21); // v428 uses explicit cm, not magnitude-based conversion
+assert.equal(pu.puLT({ln:[{w:pu.puCm(3.21,'m'),h:pu.puCm(2.25,'m'),q:29,p:270}]}),56552.18);
 const t={id:'glass',type:'mq',name:'glass'}, S={items:[t],suppliers:[],purchases:[{type:'buy',ts:1,ln:[{n:'glass',iid:'glass',w:321,h:225,q:10,p:200},{n:'glass',iid:'glass',w:183,h:244,q:5,p:300}]}],stock:[],invoices:[]};
 const sk=new Function('S','nkey','fq','skPar',slice(read('26-stock2.js'),'const s2Ord=','const s2Count=')+'return {s2Calc,s2A}')(S,nkey,fq,()=>t);
 const get=()=>sk.s2Calc().get('glass');

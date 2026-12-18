@@ -33,9 +33,9 @@ const isGen=()=>lsv('biz','')==='gen',defT=()=>isGen()?'rd':'mq';
 function applyBiz(){const g=isGen();document.documentElement.classList.toggle('biz-gen',g);curIT=g?'rd':'mq';document.querySelectorAll('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.it===curIT));$('bizSel').value=g?'gen':'cut';
   $('subLbl').textContent=g?'إجمالي الأصناف':'إجمالي الإذن';const l=$('rows').lastElementChild;if(l&&rowBlank(l)&&l.dataset.t!==defT()){l.remove();calc()}if(curTab==='cl'&&g)document.querySelector('#bnav [data-t="new"]').click();try{drawItems()}catch(e){}}
 function bizSet(v){svk('biz',v==='gen'?'gen':'cut');if(v==='gen'&&!lsv('docw',''))svk('docw','فاتورة');applyBiz();loadMsgUI()}
-const SET_K=['bkWa','bkWaOn','dsOn','dsTg','wasteMax','closes','excats','drawer','tfHdr','tfDb','tfCu','tfSet','biz','shop','logo','logoOn','shopTxt','custw','docw','tpl_inv','tpl_pay','tpl_rem','tpl_rdy','invdesign','invtpls','invWm','invpal','fancyInv','qrOn','backFab','dupIgn','ms_inv','ms_pay','ms_rem','ms_rdy',...['inv','pay','rem','rdy'].flatMap(k=>[...'ndtxmpcse'].map(x=>'mo_'+k+'_'+x).concat(['mg_'+k,'mc_'+k])),'paper','gnote','invNotes','pfPre','pfPre2','remDays','remOld','remBal','remfirm','remlong','rempay','rt_soft','rt_firm','rt_long','rt_paid','rt_never','rt_old','rt_bal','rt_pay','exfix'],SET_S=new Set(SET_K);
+const SET_K=['bkWa','bkWaOn','dsOn','dsTg','wasteMax','closes','excats','drawer','tfHdr','tfDb','tfCu','tfSet','biz','shop','logo','logoOn','shopTxt','custw','docw','tpl_inv','tpl_pay','tpl_rem','tpl_rdy','invdesign','invtpls','invWm','invpal','fancyInv','qrOn','backFab','dupIgn','ms_inv','ms_pay','ms_rem','ms_rdy',...['inv','pay','rem','rdy'].flatMap(k=>[...'ndtxmpcse'].map(x=>'mo_'+k+'_'+x).concat(['mg_'+k,'mc_'+k])),'paper','gnote','invNotes','pfPre','pfPre2','remDays','remOld','remBal','remfirm','remlong','rempay','rt_soft','rt_firm','rt_long','rt_paid','rt_never','rt_old','rt_bal','rt_pay','exfix',/* قواعد النشاط على الحساب؛ المظهر والإشعارات وقفل العامل والـToken على الجهاز. */'ceilSz','ordOn','editInv','dupInv','repLastOn','dayCl','weekCl','monCl','bulkRem','trashOn','xlOn','pdfOn','rcOn','qtOn','remOn','remMin','remMentionDays','xAlw','autoBk'],SET_S=new Set(SET_K);
 const setGet=()=>{const o={};SET_K.forEach(k=>{const v=lsv(k,null);if(v!==null)o[k]=v});return o},setKey=o=>hs(JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]])));
-function setApply(){try{tfPlaces()}catch(e){}try{applyBiz();loadLogo();if(!typing($('t-st'))){loadMsgUI();shopTxtLoad();$('paperSel').value=paperKey();$('logoOn').checked=pget('logoOn',true);$('fancyInv').checked=pget('fancyInv',true);if($('backFab'))$('backFab').checked=pget('backFab',false);$('qrOn').checked=pget('qrOn',true)}}catch(e){}}
+function setApply(){try{tfPlaces()}catch(e){}try{applyBiz();loadLogo();if(!typing($('t-st'))){loadMsgUI();shopTxtLoad();$('paperSel').value=paperKey();$('logoOn').checked=pget('logoOn',true);$('fancyInv').checked=pget('fancyInv',true);if($('backFab'))$('backFab').checked=pget('backFab',false);$('qrOn').checked=pget('qrOn',true);setRefreshBusinessUI()}}catch(e){}}
 /* المزامنة لكل مفتاح، مش استبدال كل إعدادات الجهاز. السجل المحلي صغير (بصمات فقط)
    وبيتسجل قبل الرفع؛ الحذف الصريح له علامة على السحابة عشان الناقص في نسخة قديمة مايمسحش إعداد. */
 const setOwn=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
@@ -64,10 +64,11 @@ function setPlan(loc,rem,base,dirty,last){
   }
   return{v,deleted:[...gone].sort(),local:setView(v)};
 }
-let setBusy=null,setT=0,setAt=0;
+let setBusy=null,setT=0,setAt=0,setSyncErr=false;
 const setPending=()=>!!setDirtyGet().size||setKey(setGet())!==lsv('setH','');
-function setSync(){if(!FBDB||instOff)return Promise.resolve(false);if(setBusy)return setBusy;clearTimeout(setT);
-  if(setAt&&Date.now()-setAt<6*36e5&&!setPending())return Promise.resolve(true);
+function setStatus(){const e=$('setSyncSt'),b=$('setSyncNow');if(!e)return;if(b)b.disabled=!FBDB||!!setBusy;e.textContent=!FBDB?'إعدادات النشاط: محفوظة على الجهاز فقط':setBusy?'إعدادات النشاط: جاري المزامنة…':setSyncErr?'إعدادات النشاط: تعذرت المزامنة، الإعدادات المحلية محفوظة':setPending()?'إعدادات النشاط: تعديلات في انتظار المزامنة':'إعدادات النشاط: متزامنة مع الحساب';try{workspaceSettingStatus()}catch(_){}}
+function setSync(force=false){if(!FBDB||instOff){setStatus();return Promise.resolve(false)}if(setBusy)return setBusy;clearTimeout(setT);
+  if(!force&&setAt&&Date.now()-setAt<6*36e5&&!setPending())return Promise.resolve(true);
   const db0=FBDB,uid0=lsv('fbUid',''),loc=setGet(),base=setBaseGet(),dirty=setDirtyGet(),last=lsv('setH','');
   setBusy=(async()=>{let ok=false;try{
     const ref=db0.base.collection('settings').doc('shop');
@@ -88,11 +89,12 @@ function setSync(){if(!FBDB||instOff)return Promise.resolve(false);if(setBusy)re
       pending.delete(k);
     }
     localStorage.setItem('setBase2',JSON.stringify(setFinger(plan.local)));
-    localStorage.setItem('setH',setKey(plan.local));setDirtySave(pending);setAt=Date.now();ok=true;
+    localStorage.setItem('setH',setKey(plan.local));setDirtySave(pending);setAt=Date.now();ok=true;setSyncErr=false;
     if(refresh)setApply();return true;
-  }catch(e){logErr(e,'settings-sync');return false}
-  finally{setBusy=null;if(FBDB===db0&&!instOff&&setPending()){clearTimeout(setT);setT=setTimeout(setSync,ok?2500:30000)}}})();return setBusy}
-const setSoon=()=>{clearTimeout(setT);setT=setTimeout(setSync,2500)};
+  }catch(e){setSyncErr=true;logErr(e,'settings-sync');return false}
+  finally{setBusy=null;setStatus();if(FBDB===db0&&!instOff&&setPending()){clearTimeout(setT);setT=setTimeout(setSync,ok?2500:30000)}}})();setStatus();return setBusy}
+const setSoon=()=>{clearTimeout(setT);setT=setTimeout(setSync,2500);setStatus()};
+$('setSyncNow').onclick=()=>setSync(true);
 async function wipeLocal(){clearTimeout(setT);clearTimeout(pupT);pupT=0;BIG.forEach(k=>{S[k]=[];lset(k,[])});DV++;
   if(ddb){await flushIDB();await kvPut({alertNow:[]}).catch(()=>{})}
   try{[...BIG,...ACCT_LS,...SET_K,'invDraft'].forEach(k=>localStorage.removeItem(k));Object.keys(localStorage).filter(k=>k.indexOf('nfDay_')===0).forEach(k=>localStorage.removeItem(k))}catch(e){}

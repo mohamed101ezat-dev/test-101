@@ -329,6 +329,6 @@ const balTxt=c=>+c.open>0?rtf(rt('bal'),{'المبلغ':f(c.open)}):'';
 function remMake(m,tone){let tp=tplOf('rem');const end=tone==='long'?rt('long'):tone==='firm'?rt('firm'):rt('soft');m['ختام_السداد']=end;
   if(!tp.includes('{ختام_السداد}'))tp=tp.split(RT0.soft).join(end);
   const ins=(v,after)=>{if(!m[v]||tp.includes('{'+v+'}'))return;const ls=tp.split('\n');let i=-1,pre=false;for(const x of after||[]){i=ls.findIndex(l=>l.includes(x));if(i>=0){pre=x==='{ختام_السداد}';break}}ls.splice(i<0?ls.length:pre?i:i+1,0,'{'+v+'}');tp=ls.join('\n')};
-  if(pget('remDays',true))ins('مدة_الدين',['{الحساب}','{ختام_السداد}']);if(pget('remOld',true))ins('أقدم_فاتورة',['{مدة_الدين}','{الحساب}','{ختام_السداد}']);if(pget('remBal',true))ins('رصيد_سابق',['{أقدم_فاتورة}','{مدة_الدين}','{الحساب}','{ختام_السداد}']);if(!tp.includes('{بيانات_الدفع}')&&mo('rem','p'))ins('بيانات_الدفع',null);
+  if(pget('remMentionDays',true))ins('مدة_الدين',['{الحساب}','{ختام_السداد}']);if(pget('remOld',true))ins('أقدم_فاتورة',['{مدة_الدين}','{الحساب}','{ختام_السداد}']);if(pget('remBal',true))ins('رصيد_سابق',['{أقدم_فاتورة}','{مدة_الدين}','{الحساب}','{ختام_السداد}']);if(!tp.includes('{بيانات_الدفع}')&&mo('rem','p'))ins('بيانات_الدفع',null);
   return fillTpl('rem',m,tp)}
 const remText=c=>{const li=lateInfo(c),fd=remFirmD(),ld=remLongD(),d=li?li.d:0;return remMake({'العميل':c.name,'المحل':shopN(),'الحساب':f(balOf(c)),'مدة_الدين':lateTxt(c),'أقدم_فاتورة':oldTxt(c),'رصيد_سابق':balTxt(c),'بيانات_الدفع':remPayTxt()},ld>0&&d>=ld?'long':fd>0&&d>=fd?'firm':'soft')};

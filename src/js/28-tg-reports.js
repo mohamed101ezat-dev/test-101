@@ -16,11 +16,11 @@ async function tgFlush(){const q=tgQget();if(!q.length||!tgOn())return;const lef
 
 /* ---- أرقام فترة ---- */
 function tgSum(a,b){const R=S.invoices.filter(r=>r.ts>=a&&r.ts<b),inv=R.filter(r=>r.type==='inv'),sale=rd2(inv.reduce((s,r)=>s+val(r),0)),got=rd2(R.reduce((s,r)=>s+pd(r),0)),by=new Map();
-  R.forEach(r=>pdBy(r).forEach(([k,v])=>{if(+v)by.set(k,rd2((by.get(k)||0)+(+v)))}));const ex=exTot(exIn(a,b)),pu=S.purchases.filter(x=>x.ts>=a&&x.ts<b&&!x.ob&&puSup(x.sid)),buy=rd2(pu.filter(x=>x.type==='buy').reduce((s,x)=>s+(+x.amt||0),0)),spay=rd2(pu.filter(x=>x.type==='pay').reduce((s,x)=>s+(+x.amt||0),0));
+  R.forEach(r=>pdBy(r).forEach(([k,v])=>{if(+v)by.set(k,rd2((by.get(k)||0)+(+v)))}));const F=finPeriod(a,b,R),ex=F.opEx,buy=F.buy,spay=F.supPay;
   const it=new Map();inv.forEach(r=>(r.rows||[]).forEach(x=>{if(x.rt||!x.n)return;const k=String(x.n).trim();it.set(k,rd2((it.get(k)||0)+(+x.v||0)))}));
   const cu=new Map();inv.forEach(r=>cu.set(r.cname||'—',rd2((cu.get(r.cname||'—')||0)+val(r))));
   const nw=new Set();inv.forEach(r=>{if(r.cid&&!S.invoices.some(y=>y.cid===r.cid&&y.ts<a))nw.add(r.cid)});
-  const M=v=>Math.round(+v||0),MM=l=>l.map(([k,v])=>[k,M(v)]);return{n:inv.length,sale:M(sale),got:M(got),by:MM([...by].sort((x,y)=>y[1]-x[1])),ex:M(ex),buy:M(buy),spay:M(spay),top:MM([...it].sort((x,y)=>y[1]-x[1]).slice(0,5)),tc:MM([...cu].sort((x,y)=>y[1]-x[1]).slice(0,3)),nw:nw.size}}
+  const M=v=>rd2(+v||0),MM=l=>l.map(([k,v])=>[k,M(v)]);return{F,n:inv.length,sale:M(sale),got:M(got),by:MM([...by].sort((x,y)=>y[1]-x[1])),ex:M(ex),buy:M(buy),spay:M(spay),top:MM([...it].sort((x,y)=>y[1]-x[1]).slice(0,5)),tc:MM([...cu].sort((x,y)=>y[1]-x[1]).slice(0,3)),nw:nw.size}}
 const tgDebt=()=>Math.round(S.customers.reduce((s,c)=>{const b=balOf(c);return s+(b>0?b:0)},0));
 const tgPct=(v,p)=>p>0?(v>=p?'↑ ':'↓ ')+Math.round(Math.abs(v-p)/p*100)+'% عن اللي قبله':'';
 
@@ -57,17 +57,19 @@ async function tgSendSpec(sp){const b=await tgDraw(sp),fd=new FormData();fd.appe
 function tgClTx(){const a=dAgo(1),b=dAgo(0),s=tgSum(a,b);if(!s.n&&!s.got&&!s.ex&&!s.buy&&!s.spay)return null;let dr=null;try{dr=drwCalc(a)}catch(e){}
   const kpi=[['💰 المبيعات',f(s.sale),plN(s.n,'فاتورة')],['💵 اتحصّل',f(s.got),'',TGC.grn],['💸 المصروفات',f(s.ex),'',s.ex?TGC.red:''],['🗄 المتوقع في الدرج',dr?f(dr.exp):'—',dr&&dr.act!=null?(Math.abs(dr.act-dr.exp)<1?'✓ مظبوط':dr.act<dr.exp?'عجز '+f(rd2(dr.exp-dr.act)):'زيادة '+f(rd2(dr.act-dr.exp))):'']];
   const sec=[{h:'💵 اتحصّل بإيه',rows:s.by.map(([k,v])=>[payImg(k)?k:payNm(k),f(v),'','',payImg(k)])}];if(s.buy||s.spay)sec.push({h:'🚚 الموردين',rows:[s.buy?['🛒 مشتريات',f(s.buy)]:null,s.spay?['💵 دفعت للموردين',f(s.spay)]:null].filter(Boolean)});
+  sec.push({h:'الربح والسيولة',rows:[[finProfitLabel(s.F),s.F.complete?f(s.F.netProfit):'غير مكتمل'],['صافي حركة السيولة',f(s.F.cashFlow)]]});
   return{k:'cl',title:'🧾 إقفال اليوم',sub:tgDay(a),kpi,sec,foot:'📒 إجمالي المديونيات دلوقتي: '+f(tgDebt()),footC:TGC.red}}
 function tgPerTx(ttl,sub,a,b,pa,pb){const s=tgSum(a,b),p=tgSum(pa,pb);
   const kpi=[['💰 المبيعات',f(s.sale),plN(s.n,'فاتورة')+(tgPct(s.sale,p.sale)?' · '+tgPct(s.sale,p.sale):'')],['💵 اتحصّل',f(s.got),tgPct(s.got,p.got),TGC.grn],['💸 المصروفات',f(s.ex),'',s.ex?TGC.red:''],['🛒 مشتريات',f(s.buy),s.spay?'دفعت للموردين '+f(s.spay):'']];
   const sec=[{h:'💵 اتحصّل بإيه',rows:s.by.map(([k,v])=>[payImg(k)?k:payNm(k),f(v),'','',payImg(k)])},{h:'🏆 أكتر الأصناف',rows:s.top.map(([k,v],i)=>[(i+1)+'. '+k,f(v)])},{h:'👥 أكتر العملاء',rows:s.tc.map(([k,v],i)=>[(i+1)+'. '+k,f(v)])}];
+  sec.push({h:'الربح والسيولة',rows:[[finProfitLabel(s.F),s.F.complete?f(s.F.netProfit):'غير مكتمل'],['صافي حركة السيولة',f(s.F.cashFlow)]]});
   return{title:ttl,sub,kpi,sec,foot:(s.nw?'🆕 '+plN(s.nw,'عميل')+' جديد · ':'')+'📒 المديونيات دلوقتي: '+f(tgDebt())}}
 function tgWkTx(){const b=wkOf(Date.now()),a=b-7*864e5;return Object.assign(tgPerTx('📊 تقرير الأسبوع',tgDay(a)+' ← '+tgDay(b-864e5),a,b,a-7*864e5,a),{k:'wk'})}
 function tgMoTx(){const[b]=monRange(Date.now()),[a]=monRange(b-864e5),[pa]=monRange(a-864e5);return Object.assign(tgPerTx('📈 تقرير الشهر',tgMon(a),a,b,pa,a),{k:'mo'})}
 function tgSpTx(){const l=S.suppliers.map(s=>({s,b:puBal(s.id),d:puDays(s.id)})).filter(o=>o.b>0).sort((x,y)=>y.b-x.b),tot=rd2(l.reduce((s,o)=>s+o.b,0));
   return{k:'sp',title:'🚚 الموردين',sub:tgDay(Date.now()),kpi:[['عليك للموردين',f(tot),plN(l.length,'مورد'),tot?TGC.red:TGC.grn]],sec:[{h:'مين ليه عندك',rows:l.map(o=>[o.s.name,f(o.b),o.d!=null?'آخر دفعة '+puDTx(o.d):'',o.d!=null&&o.d>=30?TGC.red:o.d!=null&&o.d>=7?TGC.or:''])}],foot:l.length?'':'✅ مفيش عليك فلوس لأي مورد',footC:TGC.grn}}
 function tgSkTx(){const R=[...s2Calc().values()],tr=R.filter(o=>o.tr);if(!R.length)return null;const v=tr.reduce((s,o)=>s+o.bal*s2Cpm(o.t),0),low=tr.filter(o=>s2Mn(o.t)>0&&o.bal<=s2Mn(o.t)),un=R.filter(o=>!o.tr),lj=s2Jds().pop(),jd=lj?Math.floor((Date.now()-lj.ts)/864e5):null;
-  return{k:'sk',title:'المخزن',logo:1,sub:tgDay(Date.now()),kpi:[['📐 الأمتار',fq(rd2(tr.reduce((s,o)=>s+Math.max(0,o.bal),0)))+' م²'],['💰 قيمته',v?f(Math.round(v)):'—']],
+  return{k:'sk',title:'المخزن',logo:1,sub:tgDay(Date.now()),kpi:[['📐 الأمتار',fq(rd2(tr.reduce((s,o)=>s+o.bal,0)))+' م²'],['💰 قيمته',v?f(Math.round(v)):'—']],
     sec:[{h:'⚠️ قرب يخلص',rows:low.map(o=>[o.t.name,fq(o.bal)+' م²','الحد '+fq(s2Mn(o.t))+' م²',TGC.or])},{h:'📦 الأنواع',rows:tr.map(o=>[o.t.name,fq(o.bal)+' م²',o.lots.exact?fq(o.lots.count)+' لوح كامل':'العدد يحتاج جرد',o.bal<0?TGC.red:''])},{h:'➖ لسه ما اتعدّش',rows:un.map(o=>[o.t.name,'—'])}],
     foot:'📋 '+(jd==null?'لسه ما عملتش جرد افتتاحي':'آخر جرد '+puDTx(jd)+(jd>=7?' — فاكر الجرد؟':'')),footC:jd==null||jd>=7?TGC.or:TGC.mu}}
 

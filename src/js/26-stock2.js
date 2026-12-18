@@ -42,9 +42,18 @@ function s2Lots(events,bal,tracked){const L=new Map();let unknown=false;
   const un=s2Round(bal-sizes.reduce((a,z)=>a+z.m2,0));
   const exact=tracked&&!unknown&&Math.abs(un)<1e-7&&sizes.every(z=>z.c>=0&&Number.isInteger(z.c));
   return{sizes,un,exact,count:exact?sizes.reduce((a,z)=>a+z.c,0):null}}
+/* نفس سجل المخزون الظاهر على الشاشة للتصدير، بدون خلط المتر مع القطعة أو تخمين الألواح. */
+function s2ExportRows(R,ready){const out=[];for(const o of R.values()){
+  const n=o.t.name;if(!o.tr){out.push([n,'زجاج','غير مجرود','','','','']);continue}
+  const A=o.lots;if(A.sizes.length)A.sizes.forEach(z=>out.push([n,'زجاج',A.exact?'مقاس مؤكد':'مقاس قبل توزيع الصرف',z.w+'×'+z.h,z.m2,A.exact?z.c:'','']));
+  if(Math.abs(A.un)>1e-7||!A.sizes.length)out.push([n,'زجاج',A.exact?'رصيد مؤكد':'حركة غير موزعة','',A.un,A.exact?0:'','']);
+  else if(!A.exact)out.push([n,'زجاج','عدد الألواح يحتاج جرد','',0,'','']);
+}
+for(const o of ready.values())if(o.it&&o.it.type==='rd')out.push([o.it.name,'جاهز','رصيد القطع','','','',o.bal]);
+return out}
 const s2Count=o=>o.lots?.exact?fq(o.lots.count):'—';
 /* سعر المتر: آخر مصدر كتبته بإيدك (جرد أو تعديل) لو أحدث من آخر شراء، وإلا متوسط سعر المشتريات */
-function s2Cpm(t){let m=0,v=0,lp=0;const k=nkey(t.name);S.purchases.forEach(p=>{if(!p.ln||p.ret||p.ob)return;p.ln.forEach(l=>{if(l.iid===t.id||nkey(l.n)===k){const a=s2A(l.w,l.h)*(+l.q||0);m+=a;v+=a*(+l.p||0);if(p.ts>lp)lp=p.ts}})});
+function s2Cpm(t){let m=0,v=0,lp=0;const k=nkey(t.name);S.purchases.forEach(p=>{if(!p.ln||p.ret||p.ob)return;p.ln.forEach(l=>{if(l.iid===t.id||nkey(l.n)===k){const a=s2A(l.w,l.h)*(+l.q||0);if(!(a>0&&+l.p>0))return;m+=a;v+=a*(+l.p||0);if(p.ts>lp)lp=p.ts}})});
   let mp=null;s2JdsAll().forEach(j=>(j.rows||[]).forEach(o=>{if(o.iid===t.id&&+o.p>0&&(!mp||j.ts>=mp.ts))mp={ts:j.ts,p:+o.p}}));const inv=t.inv||{};if(+inv.cpm2>0&&(!mp||(+inv.cpm2t||0)>=mp.ts))mp={ts:+inv.cpm2t||0,p:+inv.cpm2};
   if(mp&&(mp.ts>=lp||m<=0))return mp.p;return m>0?v/m:0}
 /* المقاسات المعروفة للنوع: من آخر جرد + المشتريات */
@@ -53,20 +62,26 @@ function s2Sizes(t){const k=nkey(t.name),Z=[],has=(w,h)=>Z.some(z=>s2Same(w,h,z)
   S.purchases.filter(p=>p.ln).sort((a,b)=>b.ts-a.ts).forEach(p=>p.ln.forEach(l=>{if((l.iid===t.id||nkey(l.n)===k)&&!has(l.w,l.h))Z.push({w:l.w,h:l.h})}));return Z}
 const s2ZN=z=>'<bdi dir="ltr">'+fq(z.w)+' × '+fq(z.h)+'</bdi>';
 const s2Val=(m,p)=>p?f(rd2(m*p)):'—';
-const s2SizeRows=(o,cpm)=>{if(!o.tr)return'';const a=o.lots||{sizes:[],un:0,exact:false};const line=(n,m,c)=>`<div class="s2r" style="font-size:12px;opacity:.91;padding-block:5px;margin-inline-start:10px;cursor:default"><span class="s2n" style="font-size:12px;font-weight:500">${n}</span><span class="num">${fq(m)}</span><span class="num">${c}</span><span class="num">${cpm?f(cpm):'—'}</span><span class="num">${s2Val(m,cpm)}</span></div>`;
-return (!a.exact?'<small class="mute" style="display:block;margin:4px 10px">المقاسات حسب الشراء والجرد والصرف المطابق. بعد القص غير المحدد لا نعرف عدد الألواح الكاملة؛ اعمل جرد للتأكيد.</small>':'')+a.sizes.map(z=>line(s2ZN(z)+' سم',z.m2,a.exact?fq(z.c):'—')).join('')+(Math.abs(a.un)>1e-7?line('رصيد غير موزّع',a.un,'—'):'')};
+const s2SizeRows=(o,cpm)=>{if(!o.tr)return'';const a=o.lots||{sizes:[],un:0,exact:false};const line=(n,m,c)=>`<div class="s2r" style="font-size:12px;opacity:.91;padding-block:5px;margin-inline-start:10px;cursor:default"><span class="s2n" style="font-size:12px;font-weight:500">${n}</span><span class="num">${fq(m)}</span><span class="num">${c}</span><span class="num ws-owner">${cpm?f(cpm):'—'}</span><span class="num ws-owner">${s2Val(m,cpm)}</span></div>`;
+return (!a.exact?'<small class="mute" style="display:block;margin:4px 10px">المقاسات حسب الشراء والجرد والصرف المطابق. بعد القص غير المحدد لا نعرف عدد الألواح الكاملة؛ اعمل جرد للتأكيد.</small>':'')+a.sizes.map(z=>line(s2ZN(z)+' سم',z.m2,a.exact?fq(z.c):'—')).join('')+(Math.abs(a.un)>1e-7?line('حركة غير موزّعة على المقاسات',a.un,'—'):'')};
 const s2Mn=t=>+((t.inv||{}).mn2)||0;
 function s2Go(v,id){s2V=v;s2Id=id||null;s2Draw();window.scrollTo(0,0);try{syncNav()}catch(e){}}
 function jdGo(v){jdV=v;jdDraw();window.scrollTo(0,0);try{syncNav()}catch(e){}}
 
 /* ---- صفحة المخزن: ليستة الأنواع بس، كل واحد بياناته واضحة وتدوس عليه تعدّله ---- */
-function s2Draw(){const b=$('sk2');if(!b)return;const R=s2Calc();if(s2V==='one'&&R.get(s2Id)){b.innerHTML=s2OneH(R.get(s2Id));return}s2V='home';
-  const A=[...R.values()];
-  const rows=A.map(o=>{const t=o.t,cpm=s2Cpm(t),lw=o.tr&&s2Mn(t)>0&&o.bal<=s2Mn(t),ng=o.tr&&o.bal<0,v=o.tr&&cpm?rd2(o.bal*cpm):0;
-    return`<div class="s2r${lw?' lw':''}" data-s2one="${esc(t.id)}" role="button" tabindex="0"><span class="s2n">${lw?'⚠️ ':''}${esc(t.name)}</span><span class="num${ng?' dn':''}">${o.tr?fq(o.bal):'—'}</span><span class="num">${s2Count(o)}</span><span class="num">${cpm?f(cpm):'—'}</span><span class="num">${v?f(v):'—'}</span></div>${s2SizeRows(o,cpm)}`}).join('');
-  const tv=A.reduce((a,o)=>a+(o.tr&&s2Cpm(o.t)?o.bal*s2Cpm(o.t):0),0);
-  b.innerHTML=A.length?`<div class="s2hd"><span>النوع / المقاس</span><span>م²</span><span>لوح كامل</span><span>سعر م</span><span>القيمة</span></div>${rows}<div class="s2r s2ft"><span class="s2n">الإجمالي</span><span class="num">${fq(A.reduce((a,o)=>a+(o.tr?o.bal:0),0))}</span><span class="num">${A.filter(o=>o.tr).every(o=>o.lots.exact)?fq(A.reduce((a,o)=>a+(o.tr?o.lots.count:0),0)):'—'}</span><span></span><span class="num">${f(tv)}</span></div>`:'<div class="card mute">مفيش أنواع. الأنواع بتتضاف من الأصناف (مقطع) أو من فاتورة شراء.</div>';
-  {const H=s2Hidden();if(H.length)b.innerHTML+=`<details class="card spdt s2hid"><summary>🙈 مخفي من المخزن (${H.length})</summary>${H.map(t=>`<div class="purw"><span>${esc(t.name)}</span><button type="button" class="alt" data-s2show="${esc(t.id)}">↩️ رجّعه</button></div>`).join('')}</details>`}}
+let s2Q='',s2Filter='all',s2Data=[];
+function s2Draw(){const b=$('sk2');if(!b)return;const R=s2Calc();if(s2V==='one'&&R.get(s2Id)){b.innerHTML=s2OneH(R.get(s2Id));return}s2V='home';s2Data=[...R.values()];
+  b.innerHTML=`<div class="ws-stocktools"><label class="ws-search-label" for="s2Search">بحث بالاسم أو المقاس (سم)</label><div class="ws-stockbar"><input id="s2Search" type="search" placeholder="مثال: 321 × 225" autocomplete="off" value="${esc(s2Q)}"><button type="button" class="alt ws-owner ${pget('xlOn',true)?'':'hide'}" data-ws="stockexport">Excel</button></div><select id="s2Filter" aria-label="تصفية المخزن">${[['all','كل أنواع الزجاج'],['low','تحت الحد / نفد'],['neg','رصيد سالب'],['review','مقاسات تحتاج جرد'],...(wkOn()?[]:[['cost','بلا سعر شراء']]),['untracked','غير مجرود'],['ready','القطع الجاهزة']].map(([v,n])=>`<option value="${v}" ${v===s2Filter?'selected':''}>${n}</option>`).join('')}</select><small id="s2Shown" class="mute" aria-live="polite"></small></div><div id="s2Results"></div>`;
+  $('s2Search').oninput=e=>{s2Q=e.target.value;s2RenderList()};$('s2Filter').onchange=e=>{s2Filter=e.target.value;s2RenderList()};s2RenderList()}
+function s2RenderList(){const b=$('s2Results');if(!b)return;const search=s2Q.trim();
+  if(s2Filter==='ready'){const M=stkAll(),A=S.items.filter(i=>i.type==='rd'&&wsStockMatch(i.name,[{w:i.w,h:i.h}],search));$('s2Shown').textContent=A.length+' صنف جاهز · الرصيد بالقطعة فقط';b.innerHTML=A.length?'<div class="ws-ready-head"><b>الصنف / المقاس</b><b>القطع</b></div>'+A.map(i=>{const o=M.get(i.id);return `<div class="ws-ready-row"><span>${esc(i.name)}${+i.w>0&&+i.h>0?'<small>'+s2ZN({w:i.w,h:i.h})+' سم</small>':''}</span><b class="num">${o?fq(o.bal):'غير متابع'}</b></div>`}).join(''):'<div class="ws-empty">مفيش قطع جاهزة مطابقة للبحث.</div>';return}
+  const A=s2Data.filter(o=>wsStockMatch(o.t.name,o.lots.sizes,search)&&wsStockFilter(o,s2Filter,s2Cpm(o.t),s2Mn(o.t)));
+  $('s2Shown').textContent=A.length+' من '+s2Data.length+' نوع · المساحة بالمتر المربع';
+  const rows=A.map(o=>{const t=o.t,cpm=s2Cpm(t),lw=o.tr&&o.bal<=Math.max(0,s2Mn(t)),ng=o.tr&&o.bal<0,v=o.tr&&cpm?rd2(o.bal*cpm):0;
+    return`<div class="s2r${lw?' lw':''}" data-s2one="${esc(t.id)}" role="button" tabindex="0"><span class="s2n">${lw?'⚠️ ':''}${esc(t.name)}</span><span class="num${ng?' dn':''}">${o.tr?fq(o.bal):'—'}</span><span class="num">${s2Count(o)}</span><span class="num ws-owner">${cpm?f(cpm):'—'}</span><span class="num ws-owner">${v?f(v):'—'}</span></div>${s2SizeRows(o,wkOn()?0:cpm)}`}).join('');
+  const tv=A.reduce((a,o)=>a+(o.tr&&s2Cpm(o.t)?o.bal*s2Cpm(o.t):0),0),tracked=A.filter(o=>o.tr);
+  b.innerHTML=A.length?`<div class="s2hd"><span>النوع / المقاس</span><span>م²</span><span>لوح كامل</span><span class="ws-owner">سعر م</span><span class="ws-owner">القيمة</span></div>${rows}<div class="s2r s2ft"><span class="s2n">${A.length===s2Data.length?'الإجمالي':'إجمالي الظاهر'}</span><span class="num">${fq(tracked.reduce((a,o)=>a+o.bal,0))}</span><span class="num">${tracked.length&&tracked.every(o=>o.lots.exact)?fq(tracked.reduce((a,o)=>a+o.lots.count,0)):'—'}</span><span></span><span class="num ws-owner">${f(tv)}</span></div>`:'<div class="ws-empty">مفيش أنواع مطابقة للبحث أو التصفية.</div>';
+  if(!search&&s2Filter==='all'){const H=s2Hidden();if(H.length)b.innerHTML+=`<details class="card spdt s2hid"><summary>مخفي من المخزن (${H.length})</summary>${H.map(t=>`<div class="purw"><span>${esc(t.name)}</span><button type="button" class="alt" data-s2show="${esc(t.id)}">↩️ رجّعه</button></div>`).join('')}</details>`}}
 /* ---- صفحة النوع: كلها قابلة للتعديل ---- */
 function s2OneH(o){const t=o.t,ev=o.ev.slice().reverse().slice(0,60),cpm=s2Cpm(t);
   return`<div class="card s2one"><div class="puh"><button type="button" class="lnk" data-s2="back" aria-label="رجوع">→</button><b class="pun">${esc(t.name)}</b></div>

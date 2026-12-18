@@ -10,7 +10,7 @@ const payEmo=n=>{n=String(n||'');return /شيك/.test(n)?'📝':/بنك/.test(n)
 const payNm=n=>payEmo(n)+' '+n;
 const payImg=n=>{n=String(n||'');return /فودافون|محفظ|اتصالات|اورنج|أورنج/.test(n)?IMG_VODA:/انستا|إنستا|insta/i.test(n)?IMG_INSTA:/كاش|نقد/.test(n)?IMG_CASH:''};
 const payIco=n=>{const u=payImg(n);return u?'<img class="pmi" src="'+u+'" alt="" draggable="false">':'<span class="pmi">'+payEmo(n)+'</span>'};
-const puCm=v=>{v=nv(v);return v>0?(v>20?v:v*100):0};
+const puCm=(v,unit='cm')=>{v=nv(v);return Number.isFinite(v)&&v>0?v*(unit==='m'?100:1):0};
 /* الأبعاد المخزنة بالسنتيمتر. الحساب بالدقة الكاملة والتقريب للعرض أو للمبلغ النهائي فقط. */
 const puMath=(w,h,q,p)=>{const ar=w>0&&h>0?w*h/1e4:0;return{ar,sheet:ar*p,tot:ar*p*q,m2:ar*q}};
 const puLn=l=>puMath(puCm(l.w),puCm(l.h),rd2(nv(l.q)),rd2(nv(l.p)));
@@ -19,7 +19,8 @@ const puLT=e=>rd2(e.ln.reduce((a,l)=>a+puLn(l).tot,0));
 const puStoredTotal=L=>rd2(L.reduce((a,l)=>a+puStoredLn(l).tot,0));
 /* الفواتير القديمة تفضل بمبلغها الدفتري الأصلي لحد ما المستخدم يراجعها ويحفظ تعديلها. */
 const puBookLn=(l,x)=>{const a=puStoredLn(l);return x&&x.calcV===2?a:{...a,tot:rd2(rd2(rd2(a.ar)*l.p)*l.q)}};
-const puSum=e=>{const t=puLT(e);return t>0?t:rd2(nv(e.amt||0))};
+const puLineHas=l=>['n','w','h','q','p'].some(k=>String(l[k]??'').trim()!=='');
+const puSum=e=>e.ln.some(puLineHas)?puLT(e):rd2(nv(e.amt||0));
 const puNewLn=()=>({n:'',w:'',h:'',q:'',p:''});
 const puSup=id=>S.suppliers.find(s=>s.id===id)||null;
 const puOf=sid=>S.purchases.filter(x=>x.sid===sid).sort((a,b)=>a.ts-b.ts||(a.type==='pay')-(b.type==='pay'));
@@ -43,31 +44,32 @@ function puDraw(){const b=$('pu');if(!b)return;if(puV==='inv'&&puE)b.innerHTML=p
 
 /* ---- الصفحة الرئيسية: الموردين + آخر الفواتير ---- */
 function puHomeH(){const now=new Date(),m0=new Date(now.getFullYear(),now.getMonth(),1).getTime();
-  const tot=rd2(S.suppliers.reduce((a,s)=>a+puBal(s.id),0)),mo=rd2(S.purchases.filter(x=>x.type==='buy'&&!x.ob&&x.ts>=m0&&puSup(x.sid)).reduce((a,x)=>a+(+x.amt||0),0));
+  const tot=supTot(),mo=puIn(m0,new Date(now.getFullYear(),now.getMonth()+1,1).getTime()).buy,credit=supCredit();
   const sups=S.suppliers.map(s=>({s,b:puBal(s.id),d:puDays(s.id)})).sort((a,b)=>(b.b>0)-(a.b>0)||b.b-a.b||a.s.name.localeCompare(b.s.name,'ar'));
-  const last=S.purchases.filter(x=>x.type==='buy'&&!x.ob&&puSup(x.sid)).sort((a,b)=>b.ts-a.ts).slice(0,8);
-  return`<div class="puk"><button type="button" data-pu="owed"><small>🚚 عليك للموردين ›</small><b class="num${tot>0?' dn':''}">${f(tot)}</b></button><button type="button" data-pu="month"><small>🛒 اشتريت الشهر ده ›</small><b class="num">${f(mo)}</b></button></div>
+  const last=S.purchases.filter(x=>x.type==='buy'&&!x.ob&&!x.owe&&puSup(x.sid)).sort((a,b)=>b.ts-a.ts).slice(0,8);
+  return`<div class="puk"><button type="button" data-pu="owed"><small>🚚 عليك للموردين ›</small><b class="num${tot>0?' dn':''}">${f(tot)}</b></button><button type="button" data-pu="month"><small>🛒 صافي شراء الشهر ›</small><b class="num">${f(mo)}</b></button></div>
+  ${credit>0?`<div class="card mute">لك عند الموردين: <b class="num ok">${f(credit)}</b> ج</div>`:''}
   <div class="puact"><button type="button" class="main" data-pu="new">📥 فاتورة شراء</button><button type="button" class="alt" data-pu="pay">💵 دفعة</button><button type="button" class="alt" data-pu="addsup">➕ مورد</button><button type="button" class="alt" data-pu="rep" aria-label="تقرير المشتريات">📊</button></div>
   <div class="card puadd" id="puAdd" hidden><div class="purw"><input id="puNS" placeholder="اسم المورد" autocomplete="off" aria-label="اسم المورد"><input id="puNP" inputmode="tel" placeholder="تليفون" autocomplete="off" aria-label="التليفون"><button type="button" class="main" data-pu="savesup">✅</button></div><div class="info" id="puAM"></div></div>
   <div class="pusec">🚚 الموردين</div>
-  ${sups.length?sups.map(({s,b,d})=>`<div class="purow" data-pusup="${esc(s.id)}" role="button" tabindex="0"><span class="pun">${esc(s.name)}</span>${d!=null?`<span class="pud${d>=7?' red':''}">⏰ ${puDTx(d)}</span>`:''}<b class="num${b>0?' dn':b<0?' ok':''}">${b?f(Math.abs(b)):'✓'}</b></div>`).join(''):'<div class="card mute">مفيش موردين لسه. دوس «➕ مورد».</div>'}
-  ${last.length?`<div class="pusec">🧾 آخر فواتير الشراء</div>`+last.map(x=>{const s=puSup(x.sid);return`<div class="purow sm" data-puinv="${esc(x.id)}" role="button" tabindex="0"><span class="num mute">${puDM(x.ts)}</span><span class="pun">${esc(s?s.name:'—')}${x.ret?' <small class="tag rt">↩ مرتجع</small>':''}${x.ref?' <small class="mute">#'+esc(x.ref)+'</small>':''}</span><b class="num">${f(Math.abs(+x.amt||0))}</b></div>`}).join(''):''}`}
+  ${sups.length?sups.map(({s,b,d})=>`<div class="purow" data-pusup="${esc(s.id)}" role="button" tabindex="0"><span class="pun">${esc(s.name)}</span>${d!=null?`<span class="pud${d>=7?' red':''}">⏰ ${puDTx(d)}</span>`:''}<b class="num${b>0?' dn':b<0?' ok':''}">${b?(b>0?'عليك ':'ليك ')+f(Math.abs(b)):'✓'}</b></div>`).join(''):'<div class="card mute">مفيش موردين لسه. دوس «➕ مورد».</div>'}
+  ${last.length?`<div class="pusec">🧾 آخر فواتير الشراء</div>`+last.map(x=>{const s=puSup(x.sid);return`<div class="purow sm" data-puinv="${esc(x.id)}" role="button" tabindex="0"><span class="num mute">${puDM(x.ts)}</span><span class="pun">${esc(s?s.name:'—')}${x.ret?' <small class="tag rt">↩ مرتجع</small>':''}${x.ref?' <small class="mute">#'+esc(x.ref)+'</small>':''}</span><b class="num">${f(+x.amt||0)}</b></div>`}).join(''):''}`}
 
 /* ---- عليك للموردين: الموردين اللي ليهم فلوس عندك ---- */
 function puOwedH(){const l=S.suppliers.map(s=>({s,b:puBal(s.id),d:puDays(s.id)})).filter(o=>o.b>0).sort((a,b)=>b.b-a.b),tot=rd2(l.reduce((a,o)=>a+o.b,0));
   return`<div class="card puinv"><div class="puh"><button type="button" class="lnk" data-pu="back" aria-label="رجوع">→</button><b>🚚 عليك للموردين</b><span class="pub"><b class="num dn">${f(tot)}</b></span></div></div>
   ${l.length?l.map(({s,b,d})=>`<div class="purow" data-pusup="${esc(s.id)}" role="button" tabindex="0"><span class="pun">${esc(s.name)}</span>${d!=null?`<span class="pud${d>=7?' red':''}">⏰ ${puDTx(d)}</span>`:''}<b class="num dn">${f(b)}</b></div>`).join(''):'<div class="card mute">مفيش حاجة عليك لأي مورد ✅</div>'}`}
 /* ---- اشتريت الشهر ده: فواتير الشراء ---- */
-function puMonthH(){const m0=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime(),l=S.purchases.filter(x=>x.type==='buy'&&!x.ob&&x.ts>=m0&&puSup(x.sid)).sort((a,b)=>b.ts-a.ts),tot=rd2(l.reduce((a,x)=>a+(+x.amt||0),0));
+function puMonthH(){const m0=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime(),l=S.purchases.filter(x=>x.type==='buy'&&!x.ob&&!x.owe&&x.ts>=m0&&x.ts<new Date(new Date().getFullYear(),new Date().getMonth()+1,1).getTime()&&puSup(x.sid)).sort((a,b)=>b.ts-a.ts),tot=rd2(l.reduce((a,x)=>a+(+x.amt||0),0));
   return`<div class="card puinv"><div class="puh"><button type="button" class="lnk" data-pu="back" aria-label="رجوع">→</button><b>🛒 اشتريت الشهر ده</b><span class="pub"><b class="num">${f(tot)}</b></span></div></div>
-  ${l.length?l.map(x=>{const s=puSup(x.sid);return`<div class="purow sm" data-puinv="${esc(x.id)}" role="button" tabindex="0"><span class="num mute">${puDM(x.ts)}</span><span class="pun">${esc(s.name)}${x.ret?' <small class="tag rt">↩ مرتجع</small>':''}${x.ref?' <small class="mute">#'+esc(x.ref)+'</small>':''}${x.ln?'<small class="mute"> · '+esc(x.ln.map(q=>q.n).join('، '))+'</small>':''}</span><b class="num">${f(Math.abs(+x.amt||0))}</b></div>`}).join(''):'<div class="card mute">مفيش مشتريات الشهر ده.</div>'}`}
+  ${l.length?l.map(x=>{const s=puSup(x.sid);return`<div class="purow sm" data-puinv="${esc(x.id)}" role="button" tabindex="0"><span class="num mute">${puDM(x.ts)}</span><span class="pun">${esc(s.name)}${x.ret?' <small class="tag rt">↩ مرتجع</small>':''}${x.ref?' <small class="mute">#'+esc(x.ref)+'</small>':''}${x.ln?'<small class="mute"> · '+esc(x.ln.map(q=>q.n).join('، '))+'</small>':''}</span><b class="num">${f(+x.amt||0)}</b></div>`}).join(''):'<div class="card mute">مفيش مشتريات الشهر ده.</div>'}`}
 
 /* ---- صفحة المورد: حسابه + كشف ---- */
 function puRowH(x,v,pay,run,d){const nm=pay?(x.how?payIco(x.how)+' '+esc('دفعة · '+x.how+(x.to?' على '+x.to:'')):'💵 دفعة'):esc(x.ob?'رصيد من قبل':x.owe?'➕ عليّا':x.ret?'↩️ مرتجع':'🧾 فاتورة'+(x.ref?' #'+x.ref:''));
   const st=d?(d.rem<=.005?'<span class="puok2">✅ مدفوعة</span>':'<span class="pubad2">⏳ باقي '+f(d.rem)+'</span>'):'';
   const sub=(x.note&&!x.ln?'<small class="mute">'+esc(x.note)+'</small>':'')+(x.ln?'<small class="mute">'+esc(x.ln.map(q=>q.n+' ×'+fq(q.q)).join('، '))+'</small>':'');
   const first=(puSelOn&&d?`<label class="pusel"><input type="checkbox" data-psel="${esc(x.id)}"${puSel.has(x.id)?' checked':''} aria-label="اختار الفاتورة"></label>`:'')+(d?`<button type="button" class="puex" data-puex="${esc(x.id)}" aria-label="تفاصيل الفاتورة">◂</button>`:'');
-  const main=`<tr data-pue="${esc(x.id)}"><td class="num pud0">${first}${puDM(x.ts)}</td><td class="tn">${nm}${st?'<small class="stl">'+st+'</small>':''}${sub}</td><td class="num ${pay?'ok':'dn'}">${pay?'−':'+'}${f(Math.abs(v))}</td><td class="num"><b>${f(run)}</b></td></tr>`;
+  const main=`<tr data-pue="${esc(x.id)}"><td class="num pud0">${first}${puDM(x.ts)}</td><td class="tn">${nm}${st?'<small class="stl">'+st+'</small>':''}${sub}</td><td class="num ${(pay?-v:v)<0?'ok':'dn'}">${(pay?-v:v)<0?'−':'+'}${f(Math.abs(v))}</td><td class="num"><b>${f(run)}</b></td></tr>`;
   if(!d)return main;
   const det=`<tr class="puxr" data-px="${esc(x.id)}" hidden><td colspan="4">${x.ln?`<div class="puivl">${x.ln.map(l=>`<div><span>${esc(fq(l.q)+' لوح '+l.n+' '+fq(l.w)+'×'+fq(l.h))}</span><span class="num">${f(puBookLn(l,x).tot)}</span></div>`).join('')}</div>`:''}${d.al.length?`<div class="puival">${d.al.map(a=>{const p=a.p||{};return`<div><span>${p.type==='pay'&&p.how?payIco(p.how)+' ':''}${esc(puAlName(p))} <small class="mute">${p.ts?puDM(p.ts):''}</small>${a.cr?' <small class="punote">↪ من رصيدك عنده</small>':a.sp?' <small class="punote">↪ باقي دفعة '+(p.ts?puDM(p.ts):'')+'</small>':''}</span><span class="num ok">−${f(a.amt)}</span></div>`}).join('')}</div>`:'<div class="puival"><div><span class="mute">لسه ما اتدفعش منها حاجة</span></div></div>'}<div class="puivt"><span>${d.rem<=.005?'✅ اتدفعت كلها':'الباقي'}</span><b class="num ${d.rem<=.005?'ok':'dn'}">${d.rem<=.005?'':f(d.rem)}</b></div></td></tr>`;
   return main+det}
@@ -85,44 +87,39 @@ function puSupH(s){const AL=puAlloc(s.id),DM=new Map(AL.D.map(d=>[d.x.id,d]));co
 
 /* ---- 🧾 توزيع الدفعات على الفواتير (v418): الحساب القديم الأول، بعدين أقدم فاتورة، والزيادة بتبقى «ليّا عنده» وبتتخصم من الفاتورة الجاية ----
    عرض بس: مبيغيّرش أي رقم. الرصيد الإجمالي هو هو */
-function puAlloc(sid){const l=puOf(sid),D=[],open=[];let pool=0,poolSrc=null;
-  const take=(d,amt,o)=>{d.rem=rd2(d.rem-amt);d.al.push({amt:rd2(amt),...o})};
-  l.forEach(x=>{const v=+x.amt||0;
-    if(x.type==='buy'&&v>0){const d={x,tot:v,rem:v,al:[]};D.push(d);open.push(d);
-      if(pool>0){const a=Math.min(pool,d.rem);take(d,a,{p:poolSrc,cr:1});pool=rd2(pool-a);if(d.rem<=.005)open.splice(open.indexOf(d),1)}return}
-    /* دفعة أو مرتجع للمورد: بتنزل على الأقدم */
-    let c=x.type==='pay'?v:Math.abs(v),k=0;const p=x;
-    while(c>.005&&open.length){const d=open[0],a=Math.min(c,d.rem);take(d,a,{p,sp:k>0});c=rd2(c-a);k++;if(d.rem<=.005)open.shift()}
-    if(c>.005){pool=rd2(pool+c);poolSrc=p}});
-  return{D,pool}}
+function puAlloc(sid){return finAllocSupplier(puOf(sid))}
 const puAlName=p=>!p?'دفعة':p.type==='pay'?'دفعة':'↩️ مرتجع';
 /* ---- فاتورة شراء / مرتجع ---- */
-function puNewInv(sid,ret){puE={id:null,sid:sid||'',date:puDate(Date.now()),ref:'',ret:!!ret,ln:[puNewLn()],amt:'',paper:'',paid:'',how:puDefHow(),note:'',ts:0};puGo('inv')}
-function puEditInv(x){const pp=S.purchases.find(y=>y.pf===x.id&&y.type==='pay');puE={id:x.id,sid:x.sid,date:puDate(x.ts),ref:x.ref||'',ret:!!x.ret,oldAmt:Math.abs(+x.amt||0),amt:(x.ln&&x.ln.length)?'':String(Math.abs(+x.amt||0)),ln:(x.ln||[]).map(l=>({n:l.n,w:String(l.w),h:String(l.h),q:String(l.q),p:String(l.p)})),paper:x.paper!=null?String(x.paper):'',paid:pp?String(pp.amt):'',how:pp&&pp.how||puDefHow(),to:pp&&pp.to||'',note:x.note||'',ts:x.ts};if(!puE.ln.length)puE.ln.push(puNewLn());puGo('inv')}
+function puNewInv(sid,ret){puE={id:null,sid:sid||'',date:puDate(Date.now()),due:'',ref:'',ret:!!ret,ln:[puNewLn()],amt:'',paper:'',paid:'',how:puDefHow(),note:'',ts:0};puGo('inv')}
+function puEditInv(x){const pp=S.purchases.find(y=>y.pf===x.id&&y.type==='pay');puE={id:x.id,sid:x.sid,date:puDate(x.ts),due:x.due?puDate(x.due):'',ref:x.ref||'',ret:!!x.ret,oldAmt:Math.abs(+x.amt||0),amt:(x.ln&&x.ln.length)?'':String(Math.abs(+x.amt||0)),ln:(x.ln||[]).map(l=>({n:l.n,w:String(l.w),h:String(l.h),q:String(l.q),p:String(l.p)})),paper:x.paper!=null?String(x.paper):'',paid:pp?String(pp.amt):'',how:pp&&pp.how||puDefHow(),to:pp&&pp.to||'',note:x.note||'',ts:x.ts};if(!puE.ln.length)puE.ln.push(puNewLn());puGo('inv')}
 function puInvH(){const e=puE,names=S.items.filter(i=>i.type==='mq').map(i=>i.name),tot=puSum(e),m2=rd2(e.ln.reduce((a,l)=>a+puLn(l).m2,0));
   return`<div class="card puinv"><div class="puh"><button type="button" class="lnk" data-pu="back" aria-label="رجوع">→</button><b>${e.ret?'↩️ مرتجع للمورد':'📥 فاتورة شراء'}${e.id?' <small class="mute">(تعديل)</small>':''}</b></div>
   <div class="purw"><select id="puS" aria-label="المورد">${puSupOpts(e.sid)}</select><input type="date" id="puD" value="${esc(e.date)}" aria-label="التاريخ"><input id="puR" value="${esc(e.ref)}" placeholder="رقم فاتورته" autocomplete="off" aria-label="رقم فاتورة المورد"></div>
+  ${e.ret?'':`<div class="purw"><label for="puDue">تاريخ الاستحقاق (اختياري)</label><input type="date" id="puDue" value="${esc(e.due||'')}"></div>`}
   <datalist id="puNames">${names.map(n=>'<option value="'+esc(n)+'">').join('')}</datalist>
-  <div class="puhd"><span>النوع</span><span>طول</span><span>عرض</span><span>عدد</span><span>سعر/م</span><span>القيمة</span><span></span></div>
+  <div class="puhd"><span>النوع</span><span>طول سم</span><span>عرض سم</span><span>عدد</span><span>سعر/م</span><span>القيمة</span><span></span></div>
   <div id="puLns">${e.ln.map((l,i)=>puLnH(l,i)).join('')}</div>
   <button type="button" class="alt puplus" data-pu="addln">➕ سطر</button></div>
   <div class="card putot"><div class="purw"><span>الإجمالي <small class="mute" id="puM2">${m2?fq(m2)+' م²':''}</small></span><b class="num" id="puT">${f(tot)}</b></div>
-  <div class="purw"><span>💰 المبلغ <small class="mute">(لو مش هتكتب أصناف)</small></span><input id="puAmt" inputmode="decimal" value="${esc(e.amt||'')}" placeholder="0" autocomplete="off" aria-label="مبلغ الفاتورة"${puLT(e)>0?' disabled':''}></div>
+  <div class="purw"><span>💰 المبلغ <small class="mute">(بدون إضافة للمخزن)</small></span><input id="puAmt" inputmode="decimal" value="${esc(e.amt||'')}" placeholder="0" autocomplete="off" aria-label="مبلغ الفاتورة"${e.ln.some(puLineHas)?' disabled':''}></div>
   <div class="purw"><span>📄 إجمالي ورقة المورد</span><input id="puPaper" inputmode="decimal" value="${esc(e.paper)}" placeholder="اختياري" autocomplete="off" aria-label="إجمالي ورقة المورد"></div><div id="puChk">${puChkH()}</div>
   ${e.ret?'':`<div class="purw"><span>💵 دفعت دلوقتي</span><input id="puPd" inputmode="decimal" value="${esc(e.paid)}" placeholder="0" autocomplete="off" aria-label="المدفوع"><button type="button" class="alt" data-pu="paidall">كله</button></div><div class="spc puhow">${puHowChips(e.how)}</div><input id="puTo" dir="ltr" inputmode="tel" value="${esc(e.to||'')}"${puCash(e.how)?' hidden':''} placeholder="حوّلت على رقم (اختياري)" autocomplete="off" aria-label="حوّلت على رقم">`}
   <input id="puNote" value="${esc(e.note)}" placeholder="ملاحظة (اختياري)" autocomplete="off" aria-label="ملاحظة">
   <div class="purw"><button type="button" class="main" data-pu="saveinv">✅ حفظ</button>${e.id?'<button type="button" class="alt" data-pu="sendone">📤 ابعتها</button><button type="button" class="alt b-red" data-pu="delinv">🗑️ حذف</button>':''}</div><div class="info" id="puMsg" aria-live="polite"></div></div>`}
-const puLnH=(l,i)=>{const x=puLn(l);return`<div class="puln" data-i="${i}"><input class="pN" list="puNames" value="${esc(l.n)}" placeholder="4م مراية" autocomplete="off" aria-label="النوع"><input class="pW" inputmode="decimal" value="${esc(l.w)}" placeholder="321" autocomplete="off" aria-label="الطول"><input class="pH" inputmode="decimal" value="${esc(l.h)}" placeholder="225" autocomplete="off" aria-label="العرض"><input class="pQ" inputmode="decimal" value="${esc(l.q)}" placeholder="0" autocomplete="off" aria-label="عدد الألواح"><input class="pP" inputmode="decimal" value="${esc(l.p)}" placeholder="0" autocomplete="off" aria-label="سعر المتر"><b class="num pV">${x.tot?f(x.tot):''}</b><button type="button" class="xd" data-pux="${i}" aria-label="شيل السطر">×</button><small class="mute pS">${x.ar?'اللوح '+fq(x.ar)+' م²'+(x.sheet?' · '+f(x.sheet)+' ج':''):''}</small></div>`};
+const puLnH=(l,i)=>{const x=puLn(l);return`<div class="puln" data-i="${i}"><input class="pN" list="puNames" value="${esc(l.n)}" placeholder="4م مراية" autocomplete="off" aria-label="النوع"><input class="pW" inputmode="decimal" value="${esc(l.w)}" placeholder="321" autocomplete="off" aria-label="الطول بالسنتيمتر"><input class="pH" inputmode="decimal" value="${esc(l.h)}" placeholder="225" autocomplete="off" aria-label="العرض بالسنتيمتر"><input class="pQ" inputmode="decimal" value="${esc(l.q)}" placeholder="0" autocomplete="off" aria-label="عدد الألواح"><input class="pP" inputmode="decimal" value="${esc(l.p)}" placeholder="0" autocomplete="off" aria-label="سعر المتر"><b class="num pV">${x.tot?f(x.tot):''}</b><button type="button" class="xd" data-pux="${i}" aria-label="شيل السطر">×</button><small class="mute pS">${x.ar?'اللوح '+fq(x.ar)+' م²'+(x.sheet?' · '+f(x.sheet)+' ج':''):''}</small></div>`};
 function puChkH(){const e=puE,pp=nv(e.paper),t=puSum(e),chg=e.id&&e.oldAmt!=null&&Math.abs(rd2(t-e.oldAmt))>=.01?`<div class="pubad">⚠️ المبلغ المحفوظ ${f(e.oldAmt)}، بعد الحساب الجديد ${f(t)} (فرق ${f(rd2(t-e.oldAmt))}). لن يتغير حساب المورد إلا عند حفظ التعديل.</div>`:'';if(!(pp>0)||!(t>0))return chg;const d=rd2(pp-t);return chg+(Math.abs(d)<.01?'<div class="puok">✅ مطابقة لورقة المورد</div>':`<div class="pubad">⚠️ فرق ${f(Math.abs(d))} ج — ${d>0?'الورقة أكتر':'الورقة أقل'}</div>`)}
-function puLiveTot(){const e=puE,t=$('puT');{const a=$('puAmt');if(a){const lt=puLT(e)>0;a.disabled=lt;if(lt)a.value=''}}if(t)t.textContent=f(puSum(e));const m=$('puM2');if(m){const v=rd2(e.ln.reduce((a,l)=>a+puLn(l).m2,0));m.textContent=v?fq(v)+' م²':''}const c=$('puChk');if(c)c.innerHTML=puChkH()}
+function puLiveTot(){const e=puE,t=$('puT');{const a=$('puAmt');if(a){const lt=e.ln.some(puLineHas);a.disabled=lt;if(lt)a.value=''}}if(t)t.textContent=f(puSum(e));const m=$('puM2');if(m){const v=rd2(e.ln.reduce((a,l)=>a+puLn(l).m2,0));m.textContent=v?fq(v)+' م²':''}const c=$('puChk');if(c)c.innerHTML=puChkH()}
 function puSaveInv(){const e=puE,m=$('puMsg'),s=puSup(e.sid);if(!s){m.textContent='اختار المورد';return}
-  const L=e.ln.map(l=>({n:String(l.n||'').trim(),w:puCm(l.w),h:puCm(l.h),q:rd2(nv(l.q)),p:rd2(nv(l.p))})).filter(l=>l.n||l.q);
-  const amtOnly=!L.length,amtV=rd2(nv(e.amt));if(amtOnly&&!(amtV>0)){m.textContent='اكتب المبلغ أو سطر واحد على الأقل';return}
-  const bad=amtOnly?null:L.find(l=>!l.n||!(l.q>0)||!(l.w>0&&l.h>0));if(bad){m.textContent=!bad.n?'اكتب النوع في كل سطر':!(bad.q>0)?'اكتب عدد الألواح لـ«'+bad.n+'»':'اكتب الطول والعرض لـ«'+bad.n+'»';return}
+  const L=e.ln.filter(puLineHas).map(l=>({n:String(l.n||'').trim(),w:puCm(l.w),h:puCm(l.h),q:rd2(nv(l.q)),p:rd2(nv(l.p)),priceText:String(l.p??'').trim()}));
+  const amtOnly=!L.length,amtV=rd2(nv(e.amt));if(amtOnly&&!(amtV>0&&Number.isFinite(amtV))){m.textContent='اكتب المبلغ أو سطر واحد على الأقل';return}
+  const bad=amtOnly?null:L.find(l=>!l.n||!(l.q>0&&Number.isFinite(l.q))||!(l.w>0&&l.h>0)||!Number.isFinite(l.p)||l.p<0||!l.priceText||!Number.isFinite(parseFloat(toEn(l.priceText))));if(bad){m.textContent=!bad.n?'اكتب النوع في كل سطر':!(bad.q>0&&Number.isFinite(bad.q))?'اكتب عدد الألواح لـ«'+bad.n+'»':!(bad.w>0&&bad.h>0)?'اكتب الطول والعرض بالسنتيمتر لـ«'+bad.n+'»':'اكتب سعر متر صحيح لـ«'+bad.n+'» (صفر لو مجاني فعلاً)';return}
+  const due=e.ret||!e.due?null:new Date(e.due+'T12:00:00').getTime();if(due!==null&&(!Number.isFinite(due)||e.due<e.date)){m.textContent='الاستحقاق لا يسبق تاريخ الفاتورة';return}
+  if(!e.ret&&(!Number.isFinite(nv(e.paid))||nv(e.paid)<0)){m.textContent='اكتب مبلغ مدفوع صحيح وغير سالب';return}
+  L.forEach(l=>delete l.priceText);
   L.forEach(l=>{let it=S.items.find(i=>i.type==='mq'&&nkey(i.name)===nkey(l.n));if(!it){it={id:uid(),type:'mq',name:l.n,p:0,w:0,h:0};S.items.push(it);put('items',it)}l.iid=it.id;l.n=it.name});
   const tot=amtOnly?amtV:puStoredTotal(L),ts=puTs(e.date,e.ts),paper=nv(e.paper);
   let x=e.id&&S.purchases.find(y=>y.id===e.id);if(!x){x={id:uid()};S.purchases.push(x)}
-  Object.assign(x,{sid:s.id,ts,type:'buy',amt:e.ret?-tot:tot,note:e.note.trim()});if(amtOnly){delete x.ln;delete x.calcV}else{x.ln=L;x.calcV=2}if(e.ref.trim())x.ref=e.ref.trim();else delete x.ref;if(e.ret)x.ret=1;else delete x.ret;if(paper>0)x.paper=paper;else delete x.paper;put('purchases',x);
+  Object.assign(x,{sid:s.id,ts,type:'buy',amt:e.ret?-tot:tot,note:e.note.trim()});if(due!==null)x.due=due;else delete x.due;if(amtOnly){delete x.ln;delete x.calcV}else{x.ln=L;x.calcV=2}if(e.ref.trim())x.ref=e.ref.trim();else delete x.ref;if(e.ret)x.ret=1;else delete x.ret;if(Number.isFinite(paper)&&paper>0)x.paper=paper;else delete x.paper;put('purchases',x);
   const pd=e.ret?0:rd2(nv(e.paid));let pp=S.purchases.find(y=>y.pf===x.id&&y.type==='pay');
   if(pd>0){if(!pp){pp={id:uid(),pf:x.id};S.purchases.push(pp)}Object.assign(pp,{sid:s.id,ts:ts+1,type:'pay',amt:pd,how:e.how||puDefHow(),note:'مع فاتورة الشراء'});{const tv=!puCash(e.how)&&e.to?String(e.to).trim():'';if(tv)pp.to=tv;else delete pp.to}put('purchases',pp)}else if(pp)del('purchases',pp.id);
   const was=e.id;puSid=s.id;puE=null;{const tp=puStack[puStack.length-1];if(tp&&tp[0]==='sup')puStack.pop()}puV='sup';puDraw();window.scrollTo(0,0);try{syncNav()}catch(e){}toast((was?'✅ اتعدّلت ':'✅ اتسجّلت ')+(x.ret?'المرتجع':'الفاتورة')+' · '+f(tot)+(pd>0?' · دفعت '+f(pd):'')+' · عليك '+f(puBal(s.id)))}
@@ -225,10 +222,10 @@ function puStmtH(rows,DM){if(!rows.length)return'<div class="mute">لسه مفي
 /* ---- 📊 تقرير المشتريات: شهر أو سنة، توتال الأصناف وتوتال الفواتير (v424) ---- */
 var puRM=Date.now(),puRY=false;
 function puRepRange(){const d=new Date(puRM);return puRY?[new Date(d.getFullYear(),0,1).getTime(),new Date(d.getFullYear()+1,0,1).getTime()]:[new Date(d.getFullYear(),d.getMonth(),1).getTime(),new Date(d.getFullYear(),d.getMonth()+1,1).getTime()]}
-function puRepData(a,b){const inv=S.purchases.filter(x=>x.type==='buy'&&!x.ob&&x.ts>=a&&x.ts<b&&puSup(x.sid)).sort((x,y)=>x.ts-y.ts),it=new Map(),su=new Map();let tot=0,m2=0,plain=0,ql=0;
+function puRepData(a,b){const inv=S.purchases.filter(x=>x.type==='buy'&&!x.ob&&!x.owe&&x.ts>=a&&x.ts<b&&puSup(x.sid)).sort((x,y)=>x.ts-y.ts),it=new Map(),su=new Map();let tot=0,m2=0,plain=0,ql=0;
   inv.forEach(x=>{const v=+x.amt||0,sg=x.ret?-1:1;tot=rd2(tot+v);const sp=su.get(x.sid)||{v:0,n:0};sp.v=rd2(sp.v+v);sp.n++;su.set(x.sid,sp);
     if(x.ln&&x.ln.length)x.ln.forEach(l=>{const a=puBookLn(l,x),mm=a.m2*sg,vv=a.tot*sg,k=nkey(l.n),o=it.get(k)||{n:l.n,q:0,m2:0,v:0};o.q=rd2(o.q+l.q*sg);o.m2+=mm;o.v+=vv;it.set(k,o);m2+=mm;ql=rd2(ql+l.q*sg)});else plain=rd2(plain+v)});
-  const pay=rd2(S.purchases.filter(x=>x.type==='pay'&&x.ts>=a&&x.ts<b&&puSup(x.sid)).reduce((s,x)=>s+(+x.amt||0),0));
+  const pay=rd2(S.purchases.filter(x=>x.type==='pay'&&!x.ob&&x.ts>=a&&x.ts<b&&puSup(x.sid)).reduce((s,x)=>s+(+x.amt||0),0));
   return{inv,tot,m2,ql,plain,pay,items:[...it.values()].sort((x,y)=>y.v-x.v),supp:[...su].map(([id,o])=>({s:puSup(id),...o})).sort((x,y)=>y.v-x.v)}}
 const puRepLbl=()=>puRY?String(new Date(puRM).getFullYear()):tgMon(puRM);
 function puRepH(){const[a,b]=puRepRange(),d=puRepData(a,b);
@@ -284,10 +281,10 @@ $('pu').addEventListener('click',e=>{const t=e.target;{const ex=t.closest('[data
     return}
   if(r){if(r.dataset.pusup){puSid=r.dataset.pusup;puEdS=false;puSelOn=false;puMore=false;return puGo('sup')}
     const x=S.purchases.find(y=>y.id===(r.dataset.puinv||r.dataset.pue));if(!x)return;puSid=x.sid;
-    if(x.type==='buy'&&!x.ob)return puEditInv(x);return puNewPay(x.sid,x)}});
+    if(x.type==='buy'&&!x.ob&&!x.owe)return puEditInv(x);return puNewPay(x.sid,x)}});
 $('pu').addEventListener('input',e=>{const t=e.target;
   if(puE){const ln=t.closest('.puln');if(ln){const l=puE.ln[+ln.dataset.i];if(!l)return;const K={pN:'n',pW:'w',pH:'h',pQ:'q',pP:'p'};for(const k in K)if(t.classList.contains(k))l[K[k]]=t.value;const x=puLn(l);ln.querySelector('.pV').textContent=x.tot?f(x.tot):'';ln.querySelector('.pS').textContent=x.ar?'اللوح '+fq(x.ar)+' م²'+(x.sheet?' · '+f(x.sheet)+' ج':''):'';puLiveTot();return}
-    if(t.id==='puR')puE.ref=t.value;if(t.id==='puAmt'){puE.amt=t.value;puLiveTot()}if(t.id==='puPaper'){puE.paper=t.value;puLiveTot()}if(t.id==='puPd')puE.paid=t.value;if(t.id==='puTo')puE.to=t.value;if(t.id==='puNote')puE.note=t.value;if(t.id==='puD')puE.date=t.value}
+    if(t.id==='puDue')puE.due=t.value;if(t.id==='puR')puE.ref=t.value;if(t.id==='puAmt'){puE.amt=t.value;puLiveTot()}if(t.id==='puPaper'){puE.paper=t.value;puLiveTot()}if(t.id==='puPd')puE.paid=t.value;if(t.id==='puTo')puE.to=t.value;if(t.id==='puNote')puE.note=t.value;if(t.id==='puD')puE.date=t.value}
   if(puP){if(t.id==='puA')puP.amt=t.value;if(t.id==='puTo')puP.to=t.value;if(t.id==='puNote')puP.note=t.value;if(t.id==='puD')puP.date=t.value}});
 $('pu').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.psel){if(t.checked)puSel.add(t.dataset.psel);else puSel.delete(t.dataset.psel);const n=$('puSelN');if(n)n.textContent=plN(puSel.size,'فاتورة');return}if(t.id==='puS'){if(puE)puE.sid=t.value;if(puP){puP.sid=t.value;puDraw()}}if(t.id==='puD'){if(puE)puE.date=t.value;if(puP)puP.date=t.value}
   /* لما تختار نوع اشتريته قبل كده: آخر مقاس وسعر متر اتشرى بيه يتحطوا لوحدهم */
