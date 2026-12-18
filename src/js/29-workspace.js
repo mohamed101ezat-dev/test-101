@@ -16,7 +16,13 @@ function wsTile(label,value,route='',tone=''){const tag=route?'button':'div';ret
 function wsTask(label,value,route){return `<button type="button" class="ws-task" data-ws="${route}"><span>${esc(label)}</span><b class="num">${esc(String(value))}</b><span aria-hidden="true">‹</span></button>`}
 function workspaceHome(){
   $('wsToday').textContent=dayLabel(dAgo(0));const a=dAgo(0),b=dEnd(a),rs=S.invoices.filter(r=>r.ts>=a&&r.ts<b),F=finTotals(rs,[],[],0),owner=!wkOn();
-  $('wsHomeStats').innerHTML=wsTile('مبيعات اليوم',f(F.sales),'sales')+wsTile('تحصيل اليوم',f(F.receipts),'sales','positive')+(owner?wsTile('مديونيات العملاء',f(debtAll()),'debt','attention')+wsTile('مستحق للموردين',f(supTot()),'suppliers'):'');
+  $('wsHomeStats').innerHTML=wsTile('مبيعات اليوم',f(F.sales),'sales')+wsTile('تحصيل اليوم',f(F.receipts),'sales','positive')+(owner?wsTile('مديونيات العملاء',f(debtAll()),'debt','attention')+wsTile('نقدية الخزنة المتوقعة',f(drwCalc(a).exp),'drawer'):'');
+  const recent=rs.slice().sort((x,y)=>y.ts-x.ts).slice(0,3);
+  $('recent429').innerHTML=recent.map(r=>{
+    const payment=r.type==='pay',value=payment?r.amount:val(r);
+    const time=new Date(r.ts).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'});
+    return '<div class="activity429"><span>'+esc((payment?'دفعة':'فاتورة')+(r.cname?' · '+r.cname:''))+'</span><time>'+esc(time)+'</time><b class="num">'+esc(f(value||0))+'</b></div>';
+  }).join('')||'<div class="ws-empty">لسه مفيش فواتير أو دفعات النهارده.</div>';
   if(!owner){$('wsTasks').textContent='';return}
   const A=[...s2Calc().values()],K=wsStockCounts(A),[m,n]=monRange(a),C=finCostInfo(S.invoices.filter(r=>r.ts>=m&&r.ts<n));
   const T=[K.neg&&wsTask('أنواع برصيد سالب',K.neg,'stockneg'),K.low&&wsTask('أنواع تحت الحد أو نفدت',K.low,'stocklow'),K.review&&wsTask('أنواع تحتاج تأكيد المقاسات بالجرد',K.review,'stockreview'),K.untracked&&wsTask('أنواع لم يبدأ تتبع رصيدها',K.untracked,'stockuntracked'),C.missing&&wsTask('بنود مبيعات هذا الشهر بلا تكلفة',C.missing,'missingcost'),supOv()>0&&wsTask('مستحقات موردين متأخرة',f(supOv()),'suppliers')].filter(Boolean);
@@ -40,6 +46,7 @@ function wsReport(period='m'){wsTab('dash');infoMode=true;dbMode=false;dbSel=nul
 function wsStock(k='all'){s2Filter=k;s2Q='';s2V='home';skM='stk';wsTab('sk')}
 async function wsStockExport(){if(wkOn()||!pget('xlOn',true))return;const [n,h,fn]=XL.st,rows=fn();if(!rows.length){toast('مفيش بيانات للتصدير');return}const res=await dl(new Blob(['\ufeff'+[h,...rows].map(r=>r.map(csvC).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),n+'-'+dshort(Date.now()).replace(/\//g,'-')+'.csv');toast(res==='fail'?'الملف متحفظش':'تم تصدير المخزن ✓')}
 function workspaceGo(k){if(WS_OWNER.has(k)&&wkOn())return;switch(k){
+  case 'tools':wsTab('more');break;
   case 'invoice':wsTab('new');break;
   case 'sales':wsTab('dash');infoMode=false;dbMode=false;dbSel=null;drawDebt();break;
   case 'stock':wsStock();break;case 'stocklow':wsStock('low');break;case 'stockneg':wsStock('neg');break;case 'stockreview':wsStock('review');break;case 'stockuntracked':wsStock('untracked');break;
@@ -48,7 +55,14 @@ function workspaceGo(k){if(WS_OWNER.has(k)&&wkOn())return;switch(k){
   case 'reports':wsReport(curTab==='acc'?({day:'d',prev:'pm',month:'m'})[$('wsAccPeriod').value]||'m':'m');break;case 'missingcost':wsReport('m');break;
   case 'debt':wsTab('dash');infoMode=false;dbMode=true;dbSel=null;dbPay=null;drawDebt();break;
   case 'suppliers':skM='buy';wsTab('sk');if(puV==='inv'||puV==='pay'){toast('كمّل أو اقفل المسودة المفتوحة الأول');break}if(puV!=='owed')puGo('owed');break;
-  case 'drawer':case 'expense':case 'health':wsTab('st');stGo(({drawer:'drw',expense:'exp',health:'chk'})[k]);break;
+  case 'drawer':case 'expense':{
+    const origin=curTab;
+    wsTab('st');
+    financeOrigin=origin==='acc'||origin==='home'?origin:'';
+    stGo(k==='drawer'?'drw':'exp');
+    break;
+  }
+  case 'health':wsTab('st');stGo('chk');break;
   case 'settings':wsTab('st');break;
   case 'quotes':if(pget('qtOn',true)){wsTab('new');$('qtOpen').click()}break;
   case 'cutlist':if(!document.documentElement.classList.contains('biz-gen'))wsTab('cl');break;

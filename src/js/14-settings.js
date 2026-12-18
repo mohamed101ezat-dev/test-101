@@ -113,7 +113,17 @@ async function storCheck(){try{const x=await storStat(),top=Math.max(x.ls/x.lsCa
   if(top<0.8||lsv('storWarn','')===k)return;svk('storWarn',k);toast('⚠ مساحة الحفظ مستخدم منها '+Math.round(top*100)+'%','عرض',()=>{$('hdrSet').click();stGo('data')})}catch(e){}}
 /* ========== الإعدادات: قايمة رئيسية وصفحة لكل قسم ========== */
 let stCur='';
-function stGo(k){if(k==='stk'||k==='sup'){if(k==='sup'){skM='buy';puV='home';puStack=[]}else skM='stk';document.querySelector('#bnav [data-t="sk"]').click();return}stCur=k||'';$('stHome').classList.toggle('hide',!!stCur);document.querySelectorAll('#t-st .stp').forEach(p=>p.classList.toggle('hide',p.dataset.sp!==(stCur==='desc'?'des':stCur)));{const dz=$('invDes');if(dz)dz.dataset.dm=stCur==='desc'?'col':'sz';const dt=$('desT');if(dt)dt.textContent=stCur==='desc'?'🎨 شكل الفاتورة والألوان':'📐 تصميم ومقاسات الفاتورة'}
+function stGo(k){if(k==='stk'||k==='sup'){if(k==='sup'){skM='buy';puV='home';puStack=[]}else skM='stk';document.querySelector('#bnav [data-t="sk"]').click();return}stCur=k||'';
+  if(!['drw','exp'].includes(stCur))financeOrigin='';
+  if(financeOrigin){
+    const back=document.querySelector('#t-st [data-sp="'+stCur+'"] [data-stback]');
+    if(back)back.setAttribute('aria-label',financeOrigin==='home'?'رجوع للرئيسية':'رجوع للحسابات');
+    const acc=wsBtn('acc');
+    wsBtn('more').classList.remove('on');
+    acc.classList.add('on');
+    workspaceDraw('st');
+  }
+  $('stHome').classList.toggle('hide',!!stCur);document.querySelectorAll('#t-st .stp').forEach(p=>p.classList.toggle('hide',p.dataset.sp!==(stCur==='desc'?'des':stCur)));{const dz=$('invDes');if(dz)dz.dataset.dm=stCur==='desc'?'col':'sz';const dt=$('desT');if(dt)dt.textContent=stCur==='desc'?'🎨 شكل الفاتورة والألوان':'📐 تصميم ومقاسات الفاتورة'}
   try{if((stCur==='des'||stCur==='desc')&&window.invDesOpen)invDesOpen();else if(stCur==='msg'){loadMsgUI();msgPrev()}else if(stCur==='pay')pmDraw();else if(stCur==='notes')ntDraw();else if(stCur==='shop'){loadMsgUI();shopTxtLoad()}else if(stCur==='look'){fzMark();workspacePrefs()}else if(stCur==='rem')remUI();else if(stCur==='data'){storDraw();fracDraw();setStatus();try{cbStatus()}catch(_){}}else if(stCur==='chk')chkDraw();else if(stCur==='drw'){drwTs=dAgo(0);drwDraw()}else if(stCur==='exp')expOpen();else if(stCur==='sup')supOpen(null);else if(stCur==='stk')stkOpen();else if(stCur==='nf')nfUI();else if(!stCur){stSum();workspaceSettingStatus()}}catch(e){}
   window.scrollTo(0,0)}
 function setRefreshBusinessUI(){[['xlOn','xlOn'],['editInv','editInv'],['dupInv','dupInv'],['repLastOn','repLastOn'],['dayCl','dayCl'],['weekCl','weekCl'],['monCl','monCl'],['bulkRemChk','bulkRem'],['trashOn','trashOn'],['autoBk','autoBk'],['pdfOn','pdfOn'],['ceilSz','ceilSz'],['rcOn','rcOn'],['qtOn','qtOn'],['ordOn','ordOn'],['remDays','remMentionDays'],['remOld','remOld'],['remBal','remBal']].forEach(([id,k])=>{const e=$(id);if(e)e.checked=pget(k,true)});$('xAlw').checked=pget('xAlw',false);document.documentElement.classList.toggle('xalw',$('xAlw').checked);$('moreBtn').textContent=$('xAlw').checked?'➕ إضافات (مرتجع، ملاحظة)':'➕ إضافات (نولون، خصم، مرتجع، رد كاش، ملاحظة)';try{remUI()}catch(_){}try{if(![...$('rows').children].some(d=>!rowBlank(d)))applyFeatures()}catch(_){}try{setStatus()}catch(_){}}
@@ -132,7 +142,11 @@ function stSum(){const W_=(k,t)=>{const e=$('ss_'+k);if(e)e.textContent=t};$('ss
   W_('look',(document.documentElement.getAttribute('data-theme')==='dark'?'ليلي':'نهاري')+' · خط '+({x:'أصغر',s:'صغير',m:'وسط',l:'كبير',xl:'أكبر'}[lsv('fz','m')||'m']||'وسط'));
   W_('lock',lsv('lkOn','')==='1'?'مقفول برقم سري':'من غير قفل');
   try{W_('tg',tgSumTx())}catch(_){};W_('data',$('stor').textContent.replace(/^الحفظ:\s*/,'').replace(/\.$/,''))}
-$('t-st').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){document.querySelector('#bnav button[data-t="'+g.dataset.go+'"]').click();window.scrollTo(0,0);return}const b=e.target.closest('.sti[data-sp],.stile[data-sp]');if(b){stGo(b.dataset.sp);return}if(e.target.closest('[data-stback]')){if(stkFromIt&&stCur==='stk'){stkFromIt=false;stGo('');document.querySelector('#bnav button[data-t="it"]').click();window.scrollTo(0,0)}else{stkFromIt=false;stGo('')}}});
+$('t-st').addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){document.querySelector('#bnav button[data-t="'+g.dataset.go+'"]').click();window.scrollTo(0,0);return}const b=e.target.closest('.sti[data-sp],.stile[data-sp]');if(b){stGo(b.dataset.sp);return}if(e.target.closest('[data-stback]')){
+    if(financeOrigin&&tabHist[tabHist.length-1]===financeOrigin){
+      closeTop('t');syncNav();return;
+    }
+    if(stkFromIt&&stCur==='stk'){stkFromIt=false;stGo('');document.querySelector('#bnav button[data-t="it"]').click();window.scrollTo(0,0)}else{stkFromIt=false;stGo('')}}});
 /* ===== الربح ووضع العامل ===== */
 const byTag=()=>{try{const n=localStorage.getItem('wkName');return n?{by:n}:{}}catch(e){return{}}};
 const wkList=()=>{try{return JSON.parse(localStorage.getItem('wkList')||'[]')}catch(e){return[]}};

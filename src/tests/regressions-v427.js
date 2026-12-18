@@ -10,6 +10,6 @@ const o={tr:true,bal:-0.3,lots:{exact:false}};assert(f.wsStockFilter(o,'neg'));a
 assert(stock.includes("s2Filter==='ready'"));assert(stock.includes('الرصيد بالقطعة فقط'));assert(stock.includes('إجمالي الظاهر'));assert(w.includes("if(WS_OWNER.has(k)&&wkOn())return"));
 for(const id of ['t-home','t-more','t-acc','wsStartPref','wsDensity','wsSettingStatus','wsAccPeriod','wsHomeStats','wsTasks'])assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,id);
 for(const tab of ['home','new','dash','sk','cu','more','acc','st','cl'])assert(nav.includes("'"+tab+"'"),tab);
-assert(html.includes('js/app.js?v=428'));assert(read('src/js/01-core.js').includes("APP_VER='428'"));assert.equal(JSON.parse(read('firebase.json')).hosting.site,'tabakha-test-101');
+assert(html.includes('js/app.js?v=429'));assert(read('src/js/01-core.js').includes("APP_VER='429'"));assert.equal(JSON.parse(read('firebase.json')).hosting.site,'tabakha-test-101');
 assert(!read('src/js/12-cloud-account.js').split('SET_K=')[1].split('SET_S=')[0].includes('wsDensity')); // display preferences are device-only
 console.log('PASS: workspace routes, stock filters, Arabic/reversed size search, ready pieces, device preferences, TEST-only hosting target.');
