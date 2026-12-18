@@ -45,7 +45,7 @@ setTimeout(function(){if(!window.__bootOK)show('timeout')},15000)})();
 <link rel="apple-touch-startup-image" href="splash/14_15pro.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3)">
 <link rel="apple-touch-startup-image" href="splash/12_13_14promax.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3)">
 <link rel="apple-touch-startup-image" href="splash/14_15promax.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3)">
-<link rel="stylesheet" href="css/style.css?v=429">
+<link rel="stylesheet" href="css/style.css?v=428">
 
 
 
@@ -150,17 +150,17 @@ setTimeout(function(){if(!window.__bootOK)show('timeout')},15000)})();
 </div></div>
 
 <section id="t-home" class="hide ws-page">
-  <div class="ws-heading"><div><h1>حركة اليوم</h1><p id="wsToday"></p></div><button type="button" class="ws-primary" data-ws="invoice">＋ فاتورة جديدة</button></div>
+  <div class="ws-heading"><div><h1>الرئيسية</h1><p id="wsToday"></p></div><button type="button" class="ws-primary" data-ws="invoice">＋ فاتورة بيع</button></div>
   <div id="wsHomeStats" class="ws-stat-grid"></div>
-  <div class="ws-minihead"><h2 class="ws-label">عمليات سريعة</h2><button type="button" class="ws-text" data-ws="tools">كل الأدوات</button></div>
-  <div class="quick429">
-    <button type="button" data-ws="sales">سجل المبيعات</button>
-    <button type="button" data-ws="debt" class="ws-owner">تحصيل ومتابعة</button>
-    <button type="button" data-ws="buy">المشتريات</button>
-    <button type="button" data-ws="expense" class="ws-owner">المصروفات</button>
+  <h2 class="ws-label">الشغل اليومي</h2>
+  <div class="ws-grid">
+    <button type="button" class="ws-link" data-ws="sales"><span class="ws-icon">📒</span><b>المبيعات والسجل</b><small>الفواتير والدفعات</small></button>
+    <button type="button" class="ws-link" data-ws="stock"><span class="ws-icon">▤</span><b>المخزن</b><small>الألواح والمقاسات</small></button>
+    <button type="button" class="ws-link" data-ws="buy"><span class="ws-icon">🛒</span><b>المشتريات</b><small>الفواتير والموردين</small></button>
+    <button type="button" class="ws-link" data-ws="customers"><span class="ws-icon">👥</span><b>العملاء</b><small>الحسابات والتعاملات</small></button>
+    <button type="button" class="ws-link ws-owner" data-ws="accounts"><span class="ws-icon">💵</span><b>الحسابات</b><small>التحصيل والخزنة</small></button>
+    <button type="button" class="ws-link ws-owner" data-ws="reports"><span class="ws-icon">▥</span><b>التقارير</b><small>الأرباح والحركة</small></button>
   </div>
-  <div class="ws-minihead"><h2 class="ws-label">آخر عمليات اليوم</h2><button type="button" class="ws-text" data-ws="sales">عرض السجل</button></div>
-  <div id="recent429"></div>
   <div class="ws-owner"><h2 class="ws-label">يحتاج متابعة</h2><div id="wsTasks" class="ws-task-list"></div></div>
 </section>
 <section id="t-acc" class="hide ws-page ws-owner">
@@ -233,7 +233,6 @@ setTimeout(function(){if(!window.__bootOK)show('timeout')},15000)})();
 </section>
 
 <section id="t-new">
-  <div class="ws-minihead"><h1>المبيعات</h1><button type="button" class="ws-text" data-ws="sales">سجل المبيعات</button></div>
   <div class="card hide" id="startCard"><div class="ro" style="color:var(--ink)"><b>🚀 ابدأ في 3 خطوات</b><button class="lnk" id="startX">إخفاء</button></div><div id="startRows"></div></div>
   <div class="card hide" id="editBar"><div class="ro" style="color:var(--ink)"><b id="editBarT"></b><button class="lnk" id="editCancel" style="color:var(--danger)">✖️ إلغاء التعديل</button></div></div>
   <div class="card">
@@ -246,10 +245,10 @@ setTimeout(function(){if(!window.__bootOK)show('timeout')},15000)})();
     <button type="button" class="lnk hide" id="saveNewC">➕ احفظه كعميل</button>
     <button type="button" class="lnk hide" id="repLast">↻ كرر آخر فاتورة لنفس العميل</button>
   </div>
-  <h2 class="section429">أصناف الفاتورة</h2><div id="rowsW"><div id="rowsHd" class="c5"><span>الصنف</span><span>عرض</span><span>طول</span><span>عدد</span><span>سعر</span><span class="hv" id="vTog" role="button" tabindex="0" aria-label="إخفاء عمود القيمة"><b class="hv-t">القيمة</b><i class="hv-a" aria-hidden="true">‹</i></span></div><div id="rows"></div></div>
-  <div id="qwrap" class="hide"><div class="qs qs2" id="qs"></div><button class="alt b-acc" id="qadd" data-add="mq">＋ إضافة صنف</button></div>
-  <div class="addbar" id="addbar"><button class="alt b-acc" data-add="mq">＋ إضافة صنف</button></div>
-  <div class="card isum"><h2 class="section429">الحساب والدفع</h2>
+  <div id="rowsW"><div id="rowsHd" class="c5"><span>الصنف</span><span>عرض</span><span>طول</span><span>عدد</span><span>سعر</span><span class="hv" id="vTog" role="button" tabindex="0" aria-label="إخفاء عمود القيمة"><b class="hv-t">القيمة</b><i class="hv-a" aria-hidden="true">‹</i></span></div><div id="rows"></div></div>
+  <div id="qwrap" class="hide"><div class="qs qs2" id="qs"></div><button class="alt b-acc" id="qadd" data-add="mq">➕ إضافة</button></div>
+  <div class="addbar" id="addbar"><button class="alt b-acc" data-add="mq">➕ إضافة</button></div>
+  <div class="card isum">
     <div id="r_sub" class="sub hide"><span><span id="subLbl">إجمالي الإذن</span><span class="num" id="tqw"></span></span><b class="num" id="sub">0</b></div>
     <div class="xg">
       <div id="r_nylon" class="hide"><label for="nylon">🚚 نولون</label><input id="nylon" type="text" inputmode="decimal" placeholder="0"></div>
@@ -263,10 +262,10 @@ setTimeout(function(){if(!window.__bootOK)show('timeout')},15000)})();
         <div id="spBox" class="hide"><div id="spRows"></div><div id="spFull" class="hide"></div><div class="pbar" id="spChips"></div></div>
       </div>
       <div class="pcol" id="totL">
-        <div id="r_prev" class="hide"><label for="prev">الرصيد السابق</label><input id="prev" type="text" inputmode="decimal" placeholder="0"></div>
+        <div id="r_prev" class="hide"><label for="prev">📒 سابق</label><input id="prev" type="text" inputmode="decimal" placeholder="0"></div>
         <div id="r_inv" class="hide"><label>+ الفاتورة</label><b class="num" id="invAmt">0</b></div>
         <div class="tg">
-          <div><label for="paid">المدفوع</label><input id="paid" aria-label="المبلغ المدفوع الآن" type="text" inputmode="decimal" placeholder="0"></div>
+          <div><label>المدفوع</label><input id="paid" aria-label="المبلغ المدفوع" type="text" inputmode="decimal" placeholder="0"></div>
           <div class="tcell tg1"><label>الإجمالي</label><b class="num" id="grand">0</b></div>
           <div class="tcell trm"><label>المتبقي</label><b class="num" id="rest">0</b></div>
         </div>
@@ -281,20 +280,20 @@ setTimeout(function(){if(!window.__bootOK)show('timeout')},15000)})();
   <input id="note" class="hide" placeholder="ملاحظة تظهر في الفاتورة">
   <button class="lnk" id="clear" style="color:var(--mute)">🧹 مسح الفاتورة</button>
   <div id="ordPick" class="ordpick hide"><span class="mute">الطلب:</span><div class="seg s"><button type="button" data-os="d">📦 اتسلّم</button><button type="button" data-os="p">⏳ لسه هيتجهز</button></div></div>
-  <div id="saveBar" class="savebar"><div id="summary429">الإجمالي <b dir="auto" id="total429">0</b></div><div class="info" id="msg" style="color:var(--danger)"></div><button class="main" id="save">💾 حفظ الفاتورة</button><button class="alt b-out" id="saveImg">🖼️ حفظ كصورة</button><button class="alt hide" id="saveQt">📝 عرض سعر</button></div>
+  <div id="saveBar" class="savebar"><div class="info" id="msg" style="color:var(--danger)"></div><button class="main" id="save">💾 حفظ الفاتورة</button><button class="alt b-out" id="saveImg">🖼️ حفظ كصورة</button><button class="alt hide" id="saveQt">📝 عرض سعر</button></div>
 </section>
 
 <section id="t-cu" class="hide"><div class="ws-minihead"><h1>العملاء</h1></div>
   <div id="cuMain">
-    <div class="rowc"><input id="cq" aria-label="بحث العملاء" placeholder="اسم العميل أو رقمه"><button class="main" data-m="add" aria-controls="cuAdd">＋ عميل جديد</button></div>
+    <div class="rowc"><input id="cq" placeholder="🔍 ابحث باسم العميل أو رقمه"><button class="main" data-m="add">➕ عميل</button></div>
     
     <div class="ro" style="gap:6px;margin:4px 0 0;justify-content:flex-start;flex-wrap:wrap"><select id="cuSort" aria-label="ترتيب العملاء" style="width:auto;flex:none;height:30px;min-height:0;padding:0 8px;font-size:13px"><option value="name">↕ بالاسم</option><option value="bal">↕ بالحساب</option><option value="last">↕ آخر تعامل</option></select><span id="cuIdleBox" class="hide"><select id="cuIdle" aria-label="مدة السكوت" style="width:auto;flex:none;height:30px;min-height:0;padding:0 8px;font-size:13px"><option value="30">💤 من 30 يوم</option><option value="60" selected>💤 من 60 يوم</option><option value="90">💤 من 90 يوم</option><option value="180">💤 من 6 شهور</option></select></span></div>
-    <div id="cuAdd" class="card hide"><div class="ws-minihead"><h2 class="section429">عميل جديد</h2><button type="button" class="ws-text" data-m="add">إغلاق</button></div>
+    <div id="cuAdd" class="card hide">
       <button type="button" class="alt hide" id="pickC" style="width:100%;margin-bottom:6px">📇 اختار من جهات الاتصال</button>
       <div class="ro" style="gap:6px;margin:0"><input id="nc_name" placeholder="اسم العميل (مطلوب)" style="flex:1;min-width:0"><select id="nc_cat" class="catsel" aria-label="الفئة" style="width:auto;flex:none;max-width:110px"></select></div>
-      <div class="g2" style="margin-top:6px"><div class="ro" style="gap:4px;margin:0"><input id="nc_phone" type="tel" inputmode="tel" placeholder="واتساب (اختياري)" style="flex:1;min-width:0"><a id="nc_wa" class="ab hide" target="_blank" rel="noopener" href="#" aria-label="جرّب الرقم على واتساب"><i class="wai"></i></a></div><div class="ro" style="gap:4px;margin:0"><input aria-label="الرصيد السابق" id="nc_bal" type="text" inputmode="decimal" placeholder="رصيد سابق" style="flex:1;min-width:0"><button type="button" class="ab" id="nc_dir" aria-label="اتجاه الحساب القديم">عليه</button></div></div>
+      <div class="g2" style="margin-top:6px"><div class="ro" style="gap:4px;margin:0"><input id="nc_phone" type="tel" inputmode="tel" placeholder="واتساب (اختياري)" style="flex:1;min-width:0"><a id="nc_wa" class="ab hide" target="_blank" rel="noopener" href="#" aria-label="جرّب الرقم على واتساب"><i class="wai"></i></a></div><div class="ro" style="gap:4px;margin:0"><input id="nc_bal" type="text" inputmode="decimal" placeholder="حساب قديم" style="flex:1;min-width:0"><button type="button" class="ab" id="nc_dir" aria-label="اتجاه الحساب القديم">عليه</button></div></div>
       <div id="nc_pchips" class="hide" style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px"></div>
-      <div class="g2" style="grid-template-columns:1.3fr 1fr .8fr"><label class="field429">العنوان<input id="nc_addr" placeholder="العنوان"></label><label class="field429">ملاحظات<input id="nc_note" placeholder="ملاحظات"></label><label class="field429">حد الدين<input id="nc_lim" type="text" inputmode="decimal" placeholder="حد الدين"></label></div>
+      <div class="g2" style="grid-template-columns:1.3fr 1fr .8fr"><input id="nc_addr" placeholder="العنوان"><input id="nc_note" placeholder="ملاحظات"><input id="nc_lim" type="text" inputmode="decimal" placeholder="حد الدين"></div>
       <div class="btns" style="margin:0"><button class="main" id="addCu">💾 حفظ العميل</button><button class="alt" id="addCu2">➕ حفظ وإضافة تاني</button></div><div class="info" id="cuMsg" style="color:var(--danger)"></div>
       <button type="button" class="lnk" id="cimpOpen">📥 استيراد عملاء من إكسل</button>
     </div>
@@ -309,7 +308,7 @@ setTimeout(function(){if(!window.__bootOK)show('timeout')},15000)})();
   <div id="clHost"></div>
 </section>
 
-<section id="t-sk" class="hide"><div class="ws-minihead"><h1 id="wsStockTitle">المخزن</h1><button type="button" class="ws-text ws-cut" data-ws="cutlist">تخطيط التقطيع</button></div><div class="seg s skmain" id="skMain"><button type="button" data-skm="stk">الرصيد</button><button type="button" data-skm="it">الأصناف</button><button type="button" data-skm="buy">المشتريات</button><button type="button" data-skm="cnt">الجرد</button></div><div class="card mute hide" id="skNew" style="text-align:center;padding:24px 8px">🚧 الصفحة دي هنبنيها خطوة خطوة</div><div id="pu" class="hide"></div><div id="sk2" class="hide"></div><div id="jd" class="hide"></div><div id="skOld"><div class="card sktop" id="skTop"><div id="skSum"></div><div class="skact"><button type="button" class="main" data-sg="rcv">📥 وصلت بضاعة</button><button type="button" class="alt" data-sg="cnt">✍️ عدّ</button><button type="button" class="alt" data-sg="mv">🕘 الحركات</button></div></div><div class="seg s skseg" id="skSeg"><button type="button" data-skt="it">📦 الأصناف</button><button type="button" data-skt="stk">🧱 الرصيد</button><button type="button" data-skt="sup">🚚 الموردين</button></div><div id="skBody"></div></div></section>
+<section id="t-sk" class="hide"><div class="ws-minihead"><h1 id="wsStockTitle">المخزن</h1></div><div class="seg s skmain" id="skMain"><button type="button" data-skm="it">📦 الأصناف</button><button type="button" data-skm="stk"><i class="ic-mkh" aria-hidden="true"></i> المخزن</button><button type="button" data-skm="buy">🛒 المشتريات</button><button type="button" data-skm="cnt">📋 الجرد</button></div><div class="card mute hide" id="skNew" style="text-align:center;padding:24px 8px">🚧 الصفحة دي هنبنيها خطوة خطوة</div><div id="pu" class="hide"></div><div id="sk2" class="hide"></div><div id="jd" class="hide"></div><div id="skOld"><div class="card sktop" id="skTop"><div id="skSum"></div><div class="skact"><button type="button" class="main" data-sg="rcv">📥 وصلت بضاعة</button><button type="button" class="alt" data-sg="cnt">✍️ عدّ</button><button type="button" class="alt" data-sg="mv">🕘 الحركات</button></div></div><div class="seg s skseg" id="skSeg"><button type="button" data-skt="it">📦 الأصناف</button><button type="button" data-skt="stk">🧱 الرصيد</button><button type="button" data-skt="sup">🚚 الموردين</button></div><div id="skBody"></div></div></section>
 <section id="t-it" class="hide">
   <div class="ro" id="itTop" style="gap:6px;margin:6px 0;flex-wrap:nowrap"><div class="seg s" style="flex:none" id="seg"><button data-it="rd">📦 جاهز</button><button data-it="mq" class="on">✂️ مقطع</button></div><span id="catBar" class="ro" style="gap:6px;flex:1;min-width:0;flex-wrap:nowrap"><select id="icat" class="catsel" aria-label="سعر فئة" style="flex:1;min-width:0;max-width:130px"></select><button class="lnk" id="catMgrBtn" style="flex:none;white-space:nowrap">🗂️ إدارة الفئات</button></span></div>
   <div id="catMgr" class="card hide"></div>
@@ -326,10 +325,10 @@ setTimeout(function(){if(!window.__bootOK)show('timeout')},15000)})();
   <div id="stRes" class="sgl hide" style="margin-bottom:8px"></div>
 <div id="stMain" class="ws-settings">
 <small id="ssIt" hidden></small><small id="ssStk" hidden></small><small id="ssSup" hidden></small><small id="ss_drw" hidden></small><small id="ss_exp" hidden></small>
-<details class="group429"><summary>النشاط والفواتير</summary><div class="sgl"><button type="button" class="sti" data-sp="shop"><span class="si">🏪</span><span class="stt"><b>بيانات المحل</b><small id="ss_shop"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="inv"><span class="si">🧾</span><span class="stt"><b>خيارات الفاتورة والطباعة</b><small id="ss_inv"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="des"><span class="si">📐</span><span class="stt"><b>تصميم ومقاسات الفاتورة</b><small id="ss_des"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="desc"><span class="si">🎨</span><span class="stt"><b>شكل الفاتورة والألوان</b><small id="ss_desc"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="notes"><span class="si">📝</span><span class="stt"><b>ملاحظات وسطور ثابتة</b><small id="ss_notes"></small></span><span class="sa">‹</span></button></div></details>
-<details class="group429"><summary>طرق الدفع والتقارير</summary><div class="sgl"><button type="button" class="sti" data-sp="pay"><span class="si">💳</span><span class="stt"><b>طرق الدفع</b><small id="ss_pay"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="cl"><span class="si">📊</span><span class="stt"><b>الإقفال والتقارير</b><small id="ss_cl"></small></span><span class="sa">‹</span></button></div></details>
-<details class="group429"><summary>التواصل مع العملاء</summary><div class="sgl"><button type="button" class="sti" data-sp="msg"><span class="si"><i class="wai"></i></span><span class="stt"><b>رسائل الواتساب</b><small id="ss_msg"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="rem"><span class="si">🔔</span><span class="stt"><b>تذكير المديونين</b><small id="ss_rem"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="nf"><span class="si">🔔</span><span class="stt"><b>الإشعارات</b><small id="ss_nf"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="tg"><span class="si">✈️</span><span class="stt"><b>تيليجرام</b><small id="ss_tg"></small></span><span class="sa">‹</span></button></div></details>
-<details class="group429"><summary>الجهاز والأمان والنسخ الاحتياطي</summary><div class="sgl"><button type="button" class="sti" data-sp="look"><span class="si">📱</span><span class="stt"><b>شكل البرنامج</b><small id="ss_look"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="lock"><span class="si">🔒</span><span class="stt"><b>القفل والأمان</b><small id="ss_lock"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="data"><span class="si">💾</span><span class="stt"><b>النسخ الاحتياطي والمزامنة</b><small id="ss_data"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="chk"><span class="si">✅</span><span class="stt"><b>فحص سريع</b><small id="ss_chk"></small></span><span class="sa">‹</span></button></div></details>
+<div class="ws-setting-heading"><b>النشاط والفواتير</b><small>إعدادات النشاط تزامَن مع الحساب، وخيارات الجهاز محلية</small></div><div class="sgl"><button type="button" class="sti" data-sp="shop"><span class="si">🏪</span><span class="stt"><b>بيانات المحل</b><small id="ss_shop"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="inv"><span class="si">🧾</span><span class="stt"><b>خيارات وطباعة</b><small id="ss_inv"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="des"><span class="si">📐</span><span class="stt"><b>تصميم ومقاسات الفاتورة</b><small id="ss_des"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="desc"><span class="si">🎨</span><span class="stt"><b>شكل الفاتورة والألوان</b><small id="ss_desc"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="notes"><span class="si">📝</span><span class="stt"><b>ملاحظات وسطور ثابتة</b><small id="ss_notes"></small></span><span class="sa">‹</span></button></div>
+<div class="ws-setting-heading"><b>طرق الدفع والتقارير</b><small>قواعد النشاط والتقارير</small></div><div class="sgl"><button type="button" class="sti" data-sp="pay"><span class="si">💳</span><span class="stt"><b>طرق الدفع</b><small id="ss_pay"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="cl"><span class="si">📊</span><span class="stt"><b>الإقفال والتقارير</b><small id="ss_cl"></small></span><span class="sa">‹</span></button></div>
+<div class="ws-setting-heading"><b>التواصل مع العملاء</b><small>القوالب والتذكير على الحساب؛ الإشعارات والربط على الجهاز</small></div><div class="sgl"><button type="button" class="sti" data-sp="msg"><span class="si"><i class="wai"></i></span><span class="stt"><b>رسائل الواتساب</b><small id="ss_msg"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="rem"><span class="si">🔔</span><span class="stt"><b>تذكير المديونين</b><small id="ss_rem"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="nf"><span class="si">🔔</span><span class="stt"><b>الإشعارات</b><small id="ss_nf"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="tg"><span class="si">✈️</span><span class="stt"><b>تيليجرام</b><small id="ss_tg"></small></span><span class="sa">‹</span></button></div>
+<div class="ws-setting-heading"><b>الجهاز والبيانات</b><small>المظهر والقفل خاصان بالجهاز؛ النسخ والمزامنة في الحفظ</small></div><div class="sgl"><button type="button" class="sti" data-sp="look"><span class="si">📱</span><span class="stt"><b>شكل البرنامج</b><small id="ss_look"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="lock"><span class="si">🔒</span><span class="stt"><b>القفل والأمان</b><small id="ss_lock"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="data"><span class="si">💾</span><span class="stt"><b>الحفظ والنسخ</b><small id="ss_data"></small></span><span class="sa">‹</span></button><button type="button" class="sti" data-sp="chk"><span class="si">✅</span><span class="stt"><b>فحص سريع</b><small id="ss_chk"></small></span><span class="sa">‹</span></button></div>
 </div>
   <div class="mute" id="appVer" style="text-align:center;margin:12px 0 4px"></div><div style="text-align:center;margin-bottom:6px"><button type="button" class="alt" id="appUpd" style="font-size:12px;padding:4px 12px;min-height:30px">🔄 حدّث البرنامج دلوقتي</button></div>
 </div>
@@ -634,25 +633,25 @@ setTimeout(function(){if(!window.__bootOK)show('timeout')},15000)})();
   <div class="btns"><button class="main" id="cimpGo" disabled>✅ استيراد</button></div>
 </div></div>
 <div id="toast" class="toast hide"></div>
-<nav class="bottom-nav" id="bnav" aria-label="الأقسام الرئيسية">
-  <button type="button" data-t="home" class=""><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 10 12 3 21 10V21H15V14H9V21H3Z"/></svg><span class="nav-label">الرئيسية</span></button>
-  <button type="button" data-t="new" class="on"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 3H19V21L15 19 12 21 9 19 5 21ZM9 8H15M9 12H14"/></svg><span class="nav-label">المبيعات</span></button>
-  <button type="button" data-t="cu" class=""><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M15 8A4 4 0 1 1 7 8A4 4 0 1 1 15 8M3 21V19Q3 14 11 14T19 19V21M18 5Q23 8 18 11"/></svg><span class="nav-label">العملاء</span></button>
-  <button type="button" data-t="sk" class=""><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7 12 3 21 7V17L12 21 3 17ZM3 7 12 11 21 7M12 11V21M7.5 5 16.5 9"/></svg><span class="nav-label">المخزن</span></button>
-  <button type="button" data-t="acc" class="ws-owner"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7V5Q3 3 5 3H18V7M3 7H21V20H3ZM21 11H15V16H21"/></svg><span class="nav-label">الحسابات</span></button>
-  <button type="button" data-t="dash" class="hide" hidden></button>
-  <button type="button" data-t="it" class="hide" hidden></button>
-  <button type="button" data-t="cl" class="hide" hidden></button>
-  <button type="button" data-t="more" class="hide" hidden></button>
+<nav class="bottom-nav" id="bnav">
+  <button type="button" data-t="home"><span class="nav-icon">⌂</span><span class="nav-label">الرئيسية</span></button>
+  <button data-t="new" class="on"><span class="nav-icon">🧾</span><span class="nav-label">بيع</span></button>
+  <button data-t="dash" class="hide"><span class="nav-icon">📒</span><span class="nav-label">سجل</span></button>
+  <button data-t="it" class="hide"><span class="nav-icon">📦</span><span class="nav-label">الأصناف</span></button>
+  <button data-t="sk"><span class="nav-icon"><i class="ic-mkh" aria-hidden="true"></i></span><span class="nav-label">المخزن</span></button>
+  <button data-t="cl" class="hide"><span class="nav-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" style="display:block;margin:0 auto" aria-hidden="true"><rect x="3" y="3" width="8" height="7" rx="1.2"/><rect x="13" y="3" width="8" height="11" rx="1.2"/><rect x="3" y="12" width="8" height="9" rx="1.2"/><rect x="13" y="16" width="8" height="5" rx="1.2"/></svg></span><span class="nav-label">CutList</span></button>
+  <button data-t="cu"><span class="nav-icon">👥</span><span class="nav-label">العملاء</span></button>
+  <button type="button" data-t="more"><span class="nav-icon">☰</span><span class="nav-label">المزيد</span></button>
+  <button type="button" data-t="acc" class="hide" aria-label="الحسابات"></button>
 </nav>
 
 <div id="dd"></div>
 
-<script src="js/app.js?v=429"></script>
-<script src="js/qr.js?v=429"></script>
+<script src="js/app.js?v=428"></script>
+<script src="js/qr.js?v=428"></script>
 <!-- ===== CutList: مخطط التقطيع ===== -->
-<script src="js/cutlist.js?v=429"></script>
-<script src="js/features.js?v=429"></script>
+<script src="js/cutlist.js?v=428"></script>
+<script src="js/features.js?v=428"></script>
 </body>
 </html>
 

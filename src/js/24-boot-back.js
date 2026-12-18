@@ -6,13 +6,12 @@ lockInit();loadMsgUI();loadLogo();paperLabels();fixBar();document.body.classList
 /* ---------- زرار الرجوع في الموبايل ---------- */
 const OVS=['res','rem','remL','bulk','calcModal','clOv','pinOv','qtOv','dzOv','nfOv','tfOv','delOv','shopOv'],OVX={nfOv:'nfX',tfOv:'tfX',delOv:'delNo',shopOv:'shopAskNo',dzOv:'dzX',res:'resx',rem:'remX',remL:'remLX',bulk:'bulkX',calcModal:'calcClose',clOv:'clX',pinOv:'pinNo',qtOv:'qtX'};
 let NS=[],navIgnore=false,exitArm=false,exitT=0,navOK=false;
-const wantNav=()=>{const w=tabHist.map((t,i)=>'t'+i+':'+t);if(curTab==='cu'&&selC&&getC(selC))w.push('cu');else if(curTab==='cu'&&!$('cuAdd').classList.contains('hide'))w.push('addCustomer');if(curTab==='dash'&&dbMode){w.push('db');if(dbSel&&getC(dbSel))w.push('dbs')}if(curTab==='st'&&stCur&&!financeOrigin)w.push('sp');if(curTab==='dash'&&infoMode&&!dbMode)w.push('info');if(curTab==='sk'){skHist.forEach((s,i)=>w.push('k'+i+':'+s));if(skCur==='stk'&&stkV!=='home')w.push('sv');if(skCur==='sup'&&supCur)w.push('su');if(skM==='buy')(window.puStack||[]).forEach((_,i)=>w.push('U'+i));if(skM==='stk'&&window.s2V&&s2V!=='home')w.push('S2');if(skM==='cnt'&&window.jdV&&jdV!=='home')w.push('J')}OVS.forEach(id=>{const e=$(id);if(e&&!e.classList.contains('hide'))w.push('o:'+id)});return w};
+const wantNav=()=>{const w=tabHist.map((t,i)=>'t'+i+':'+t);if(curTab==='cu'&&selC&&getC(selC))w.push('cu');if(curTab==='dash'&&dbMode){w.push('db');if(dbSel&&getC(dbSel))w.push('dbs')}if(curTab==='st'&&stCur)w.push('sp');if(curTab==='dash'&&infoMode&&!dbMode)w.push('info');if(curTab==='sk'){skHist.forEach((s,i)=>w.push('k'+i+':'+s));if(skCur==='stk'&&stkV!=='home')w.push('sv');if(skCur==='sup'&&supCur)w.push('su');if(skM==='buy')(window.puStack||[]).forEach((_,i)=>w.push('U'+i));if(skM==='stk'&&window.s2V&&s2V!=='home')w.push('S2');if(skM==='cnt'&&window.jdV&&jdV!=='home')w.push('J')}OVS.forEach(id=>{const e=$(id);if(e&&!e.classList.contains('hide'))w.push('o:'+id)});return w};
 function syncNav(){if(!navOK||navIgnore)return;const w=wantNav();let p=0;while(p<NS.length&&p<w.length&&NS[p]===w[p])p++;
   if(NS.length>p){const k=NS.length-p;NS=NS.slice(0,p);navIgnore=true;history.go(-k);return}
   for(let i=p;i<w.length;i++){NS.push(w[i]);history.pushState({d:NS.length},'')}}
 function closeTop(l){
   if(l[0]==='t'){const t=tabHist.pop();navNoHist=true;try{const b=t==='st'?$('hdrSet'):document.querySelector('#bnav button[data-t="'+t+'"]');if(b)b.click()}finally{navNoHist=false}}
-  else if(l==='addCustomer'){$('cuAdd').classList.add('hide')}
   else if(l==='cu'){selC=null;drawCusts()}
   else if(l==='dbs'){dbSel=null;drawDebt()}
   else if(l==='db'){dbMode=false;dbSel=null;drawDebt()}
